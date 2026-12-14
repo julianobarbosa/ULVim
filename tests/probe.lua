@@ -56,6 +56,46 @@ C["map-rhs"] = function(modes, lhs, want)
 	end
 	return true, lhs
 end
+C["opencode-maps"] = function()
+	local ask = vim.fn.maparg("<leader>oa", "n", false, true)
+	local select = vim.fn.maparg("<leader>os", "n", false, true)
+	local range = vim.fn.maparg("go", "x", false, true)
+	local line = vim.fn.maparg("goo", "n", false, true)
+	if not vim.o.autoread then return false, "autoread is disabled" end
+	if ask.desc ~= "Ask OpenCode" then return false, "missing default ask mapping" end
+	if select.desc ~= "Select OpenCode action" then return false, "missing action picker mapping" end
+	if range.desc ~= "Send range to OpenCode" then return false, "missing range mapping" end
+	if line.desc ~= "Send line to OpenCode" then return false, "missing line mapping" end
+	return true, "ask, select, range, and line mappings"
+end
+C["opencode-commit"] = function()
+	local tmp = tmpdir .. "/opencode-commit-" .. vim.uv.hrtime()
+	vim.fn.mkdir(tmp, "p")
+	local function run(args)
+		local result = vim.system(args, { cwd = tmp, text = true, timeout = 5000 }):wait()
+		return result.code == 0, result.stderr
+	end
+	local ok, err = run({ "git", "init", "-q" })
+	if not ok then return false, "git init: " .. err end
+	vim.fn.writefile({ "staged content" }, tmp .. "/sample.txt")
+	ok, err = run({ "git", "add", "--", "sample.txt" })
+	if not ok then return false, "git add: " .. err end
+
+	vim.cmd("enew")
+	vim.bo.filetype = "gitcommit"
+	local commit = vim.fn.maparg("<leader>oc", "n", false, true)
+	if commit.desc ~= "Draft commit message with OpenCode" then return false, "missing gitcommit-local draft mapping" end
+	if commit.buffer ~= 1 then return false, "commit draft mapping is not buffer-local" end
+	if type(commit.callback) ~= "function" then return false, "missing commit draft callback" end
+	local original, prompt = package.loaded.opencode, nil
+	package.loaded.opencode = { ask = function(value) prompt = value end }
+	commit.callback()
+	package.loaded.opencode = original
+	if not prompt or not prompt:find("@staged-diff", 1, true) then return false, "prompt omits staged-diff context" end
+	local diff = require("ulvim.plugins.opencode").staged_diff({ server = { cwd = tmp } })
+	if not diff or not diff:find("staged content", 1, true) then return false, "staged diff missing from OpenCode context" end
+	return true, "commit mapping and staged diff context"
+end
 C["unmapped"] = function(mode, lhs) return maprhs(mode, lhs) == nil, lhs .. " in " .. mode end
 C["no-git-add-all"] = function()
 	for _, m in ipairs({ "n", "i", "x", "v", "o", "t", "c" }) do

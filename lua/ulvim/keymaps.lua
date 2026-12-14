@@ -101,6 +101,12 @@ map("n", "<leader>fT", "<Cmd>Oil<CR>", { desc = "File tree (window)" })
 -- Images.
 map("n", "<leader>ii", "<Cmd>PasteImage<CR>", { desc = "Paste image" })
 
+-- OpenCode is the default assistant integration (ISC-1).
+map({ "n", "x" }, "<leader>oa", function() require("opencode").ask("@this: ") end, { desc = "Ask OpenCode" })
+map({ "n", "x" }, "<leader>os", function() require("opencode").select() end, { desc = "Select OpenCode action" })
+map({ "n", "x" }, "go", function() return require("opencode").operator("@this ") end, { expr = true, desc = "Send range to OpenCode" })
+map("n", "goo", function() return require("opencode").operator("@this ") .. "_" end, { expr = true, desc = "Send line to OpenCode" })
+
 -- Toggles.
 map("n", "<leader>uu", function()
 	vim.cmd.packadd("nvim.undotree")

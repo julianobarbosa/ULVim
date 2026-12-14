@@ -124,6 +124,8 @@ The leader is `Space`. Press it and wait to see every key below it. Keys are for
 | `Space f t` | file explorer in a float |
 | `Shift-h` / `Shift-l` | previous / next buffer |
 | `Space b` / `Space i` | bold / italic: in visual mode it wraps the selection at once; in normal mode it opens a key-hint group and `Enter` wraps the word |
+| `Space o a` / `Space o s` | ask OpenCode / choose an OpenCode action |
+| `Space o c` in a Git commit buffer | ask OpenCode to draft from staged changes; copy, review, and save the message yourself |
 | `Space u z` | focus layout |
 | `ZR` | restart Neovim in place |
 
@@ -159,6 +161,11 @@ The leader is `Space`. Press it and wait to see every key below it. Keys are for
 | `Space y y` | yank the whole buffer to the clipboard |
 | `Space y f` | copy `path:line` to the clipboard |
 | `Space d d` | delete the buffer's text and start typing |
+| **OpenCode** | |
+| `Space o a` | ask OpenCode about the current buffer or selection |
+| `Space o s` | choose an OpenCode action |
+| `go` / `goo` | send a visual range / current line to OpenCode |
+| `Space o c` in a Git commit buffer | ask OpenCode for a concise draft from the staged diff; copy it into the buffer, then review and save |
 | **Finding and toggles** | |
 | `Ctrl-Space`, `Space f f` | ranked file finder |
 | `Space f t` / `Space f T` | file explorer in a float / in the window |

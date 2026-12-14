@@ -49,6 +49,7 @@ clue.setup({
 		{ mode = "n", keys = "<Leader>d", desc = "+delete" },
 		{ mode = "n", keys = "<Leader>h", desc = "+alternate" },
 		{ mode = "n", keys = "<Leader>i", desc = "+image / italic · Enter: italic" },
+		{ mode = "n", keys = "<Leader>o", desc = "+OpenCode" },
 		{ mode = "n", keys = "<Leader>x", desc = "Toggle checkbox" }, -- bullets.vim maps it with no desc
 		clue.gen_clues.g(),
 		clue.gen_clues.z(),

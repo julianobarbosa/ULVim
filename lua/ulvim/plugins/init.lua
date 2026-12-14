@@ -34,6 +34,9 @@ vim.pack.add({
 	gh("nickjvandyke/opencode.nvim"),
 }, { confirm = false })
 
+-- Configure the added plugin before any OpenCode module is required.
+require("ulvim.plugins.opencode")
+
 -- Ghostty config syntax ships inside the app bundle.
 local ghostty = "/Applications/Ghostty.app/Contents/Resources/vim/vimfiles"
 if vim.uv.fs_stat(ghostty) then vim.opt.runtimepath:append(ghostty) end
