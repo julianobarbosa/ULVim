@@ -56,6 +56,355 @@ C["map-rhs"] = function(modes, lhs, want)
 	end
 	return true, lhs
 end
+C["opencode-maps"] = function()
+	local ask = vim.fn.maparg("<leader>oa", "n", false, true)
+	local select = vim.fn.maparg("<leader>os", "n", false, true)
+	local range = vim.fn.maparg("go", "x", false, true)
+	local line = vim.fn.maparg("goo", "n", false, true)
+	if not vim.o.autoread then return false, "autoread is disabled" end
+	if ask.desc ~= "Ask OpenCode" then return false, "missing default ask mapping" end
+	if select.desc ~= "Select OpenCode action" then return false, "missing action picker mapping" end
+	if range.desc ~= "Send range to OpenCode" then return false, "missing range mapping" end
+	if line.desc ~= "Send line to OpenCode" then return false, "missing line mapping" end
+	return true, "ask, select, range, and line mappings"
+end
+C["opencode-commit"] = function()
+	local tmp = tmpdir .. "/opencode-commit-" .. vim.uv.hrtime()
+	local decoy = tmp .. "-decoy"
+	vim.fn.mkdir(tmp, "p")
+	vim.fn.mkdir(decoy, "p")
+	local function run(args, cwd)
+		return vim.system(args, { cwd = cwd or tmp, text = false, timeout = 5000 }):wait()
+	end
+	local function editmsg(cwd)
+		local gitdir = run({ "git", "rev-parse", "--absolute-git-dir" }, cwd).stdout:gsub("%s+$", "")
+		return gitdir .. "/COMMIT_EDITMSG"
+	end
+	local result = run({ "git", "init", "-q" })
+	if result.code ~= 0 then return false, "git init: " .. result.stderr end
+	vim.fn.writefile({ "staged content" }, tmp .. "/sample.txt")
+	vim.fn.writefile({ "CRLF fixture\r" }, tmp .. "/crlf.txt")
+	result = run({ "git", "add", "--", "sample.txt", "crlf.txt" })
+	if result.code ~= 0 then return false, "git add: " .. result.stderr end
+	vim.fn.writefile({ "unstaged sentinel" }, tmp .. "/sample.txt")
+	vim.fn.writefile({ "untracked sentinel" }, tmp .. "/untracked.txt")
+	vim.fn.writefile({ "second untracked sentinel" }, tmp .. "/untracked-two.txt")
+	local staged_before = run({ "git", "diff", "--cached", "--no-ext-diff", "--no-textconv", "--no-color", "--" })
+	if staged_before.code ~= 0 or not staged_before.stdout:find("staged content", 1, true) then
+		return false, "fixture did not retain its staged content"
+	end
+	if not staged_before.stdout:find("CRLF fixture\r\n", 1, true) then
+		return false, "fixture did not preserve CRLF bytes in the staged diff"
+	end
+	result = run({ "git", "init", "-q" }, decoy)
+	if result.code ~= 0 then return false, "decoy git init: " .. result.stderr end
+	vim.fn.writefile({ "must not be sent" }, decoy .. "/private.txt")
+	result = run({ "git", "add", "--", "private.txt" }, decoy)
+	if result.code ~= 0 then return false, "decoy git add: " .. result.stderr end
+
+	vim.cmd("enew")
+	local commit_path = editmsg(tmp)
+	vim.api.nvim_buf_set_name(0, commit_path)
+	vim.bo.filetype = "gitcommit"
+	local commit_buf = vim.api.nvim_get_current_buf()
+	if vim.fn.exists("*FugitiveWorkTree") ~= 1 then return false, "FugitiveWorkTree is unavailable" end
+	vim.api.nvim_buf_set_var(commit_buf, "git_dir", tmp .. "/.git")
+	local fugitive_root = vim.fn.FugitiveWorkTree(commit_buf)
+	if not fugitive_root or vim.fs.normalize(fugitive_root) ~= vim.fs.normalize(tmp) then
+		return false, "FugitiveWorkTree did not resolve the commit buffer repository"
+	end
+	local original_worktree = vim.fn.FugitiveWorkTree
+	vim.fn.FugitiveWorkTree = function() return "" end
+	local fallback_ok, fallback_diff = pcall(require("ulvim.plugins.opencode").staged_diff, {
+		buf = commit_buf,
+		server = { cwd = decoy },
+	})
+	vim.fn.FugitiveWorkTree = original_worktree
+	if not fallback_ok or fallback_diff ~= staged_before.stdout then
+		return false, "the .git-root fallback did not resolve the commit buffer repository"
+	end
+	vim.fn.FugitiveWorkTree = function() error("invalid Fugitive metadata") end
+	local error_fallback_ok, error_fallback_diff = pcall(require("ulvim.plugins.opencode").staged_diff, {
+		buf = commit_buf,
+		server = { cwd = decoy },
+	})
+	vim.fn.FugitiveWorkTree = function() return decoy end
+	local mismatch_root_ok, mismatch_root_diff = pcall(require("ulvim.plugins.opencode").staged_diff, {
+		buf = commit_buf,
+		server = { cwd = decoy },
+	})
+	vim.fn.FugitiveWorkTree = original_worktree
+	if not error_fallback_ok or error_fallback_diff ~= staged_before.stdout then
+		return false, "a Fugitive error prevented fallback to the commit buffer repository"
+	end
+	if not mismatch_root_ok or mismatch_root_diff ~= staged_before.stdout then
+		return false, "stale Fugitive metadata overrode the commit buffer repository"
+	end
+	local old_git_dir, old_work_tree, old_index_file = vim.env.GIT_DIR, vim.env.GIT_WORK_TREE, vim.env.GIT_INDEX_FILE
+	vim.env.GIT_DIR = decoy .. "/.git"
+	vim.env.GIT_WORK_TREE = decoy
+	vim.env.GIT_INDEX_FILE = decoy .. "/.git/index"
+	local env_ok, env_diff = pcall(require("ulvim.plugins.opencode").staged_diff, { buf = commit_buf })
+	vim.env.GIT_DIR, vim.env.GIT_WORK_TREE, vim.env.GIT_INDEX_FILE = old_git_dir, old_work_tree, old_index_file
+	if not env_ok or env_diff ~= staged_before.stdout then
+		return false, "inherited Git overrides redirected the staged diff"
+	end
+	local nested = tmp .. "/nested"
+	vim.fn.mkdir(nested, "p")
+	result = run({ "git", "init", "-q" }, nested)
+	if result.code ~= 0 then return false, "nested git init: " .. result.stderr end
+	vim.fn.writefile({ "nested staged sentinel" }, nested .. "/nested.txt")
+	result = run({ "git", "add", "--", "nested.txt" }, nested)
+	if result.code ~= 0 then return false, "nested git add: " .. result.stderr end
+	local nested_expected = run({ "git", "diff", "--cached", "--no-ext-diff", "--no-textconv", "--no-color", "--" }, nested)
+	local nested_buf = vim.api.nvim_create_buf(false, true)
+	vim.api.nvim_buf_set_name(nested_buf, editmsg(nested))
+	local nested_diff = require("ulvim.plugins.opencode").staged_diff({ buf = nested_buf })
+	if nested_diff ~= nested_expected.stdout then
+		return false, "nested repository staged diff was not isolated: " .. vim.inspect({ expected = nested_expected.stdout, actual = nested_diff, root = vim.fs.root(nested_buf, ".git") })
+	end
+	vim.api.nvim_buf_delete(nested_buf, { force = true })
+	local linked_source = tmp .. "/linked-source"
+	local linked = tmp .. "/linked-worktree"
+	vim.fn.mkdir(linked_source, "p")
+	result = run({ "git", "init", "-q" }, linked_source)
+	if result.code ~= 0 then return false, "linked source git init: " .. result.stderr end
+	vim.fn.writefile({ "base" }, linked_source .. "/base.txt")
+	result = run({ "git", "add", "--", "base.txt" }, linked_source)
+	if result.code ~= 0 then return false, "linked source git add: " .. result.stderr end
+	result = run({ "git", "-C", linked_source, "-c", "user.name=Probe", "-c", "user.email=probe@example.invalid", "commit", "-qm", "fixture" })
+	if result.code ~= 0 then return false, "linked source fixture commit: " .. result.stderr end
+	result = run({ "git", "-C", linked_source, "worktree", "add", "-q", "--detach", linked })
+	if result.code ~= 0 then return false, "linked worktree add: " .. result.stderr end
+	vim.fn.writefile({ "linked staged sentinel" }, linked .. "/linked.txt")
+	result = run({ "git", "add", "--", "linked.txt" }, linked)
+	if result.code ~= 0 then return false, "linked worktree git add: " .. result.stderr end
+	local linked_expected = run({ "git", "diff", "--cached", "--no-ext-diff", "--no-textconv", "--no-color", "--" }, linked)
+	local linked_buf = vim.api.nvim_create_buf(false, true)
+	vim.api.nvim_buf_set_name(linked_buf, editmsg(linked))
+	vim.fn.FugitiveWorkTree = function() return "" end
+	local linked_diff = require("ulvim.plugins.opencode").staged_diff({ buf = linked_buf })
+	vim.fn.FugitiveWorkTree = original_worktree
+	if linked_diff ~= linked_expected.stdout then return false, "linked worktree staged diff was not resolved" end
+	vim.api.nvim_buf_delete(linked_buf, { force = true })
+	result = run({ "git", "-c", "protocol.file.allow=always", "submodule", "add", "-q", linked_source, "submodule" })
+	if result.code ~= 0 then return false, "submodule add: " .. result.stderr end
+	vim.fn.writefile({ "submodule staged sentinel" }, tmp .. "/submodule/submodule.txt")
+	result = run({ "git", "add", "--", "submodule.txt" }, tmp .. "/submodule")
+	if result.code ~= 0 then return false, "submodule git add: " .. result.stderr end
+	local submodule_expected = run({ "git", "diff", "--cached", "--no-ext-diff", "--no-textconv", "--no-color", "--" }, tmp .. "/submodule")
+	local submodule_buf = vim.api.nvim_create_buf(false, true)
+	vim.api.nvim_buf_set_name(submodule_buf, editmsg(tmp .. "/submodule"))
+	local submodule_diff = require("ulvim.plugins.opencode").staged_diff({ buf = submodule_buf })
+	if submodule_diff ~= submodule_expected.stdout then return false, "submodule staged diff was not isolated" end
+	vim.api.nvim_buf_delete(submodule_buf, { force = true })
+	local outside = vim.api.nvim_create_buf(false, true)
+	vim.api.nvim_buf_set_name(outside, tmp .. "-outside/COMMIT_EDITMSG")
+	local outside_diff = require("ulvim.plugins.opencode").staged_diff({ buf = outside, server = { cwd = decoy } })
+	if outside_diff ~= nil then return false, "buffer outside Git used another repository's staged diff" end
+	vim.api.nvim_buf_delete(outside, { force = true })
+	local converter_repo = tmp .. "/textconv-repo"
+	vim.fn.mkdir(converter_repo, "p")
+	result = run({ "git", "init", "-q" }, converter_repo)
+	if result.code ~= 0 then return false, "textconv repo init: " .. result.stderr end
+	vim.fn.writefile({ "*.txt diff=probe" }, converter_repo .. "/.gitattributes")
+	vim.fn.writefile({ "before" }, converter_repo .. "/sample.txt")
+	result = run({ "git", "add", "--", ".gitattributes", "sample.txt" }, converter_repo)
+	if result.code ~= 0 then return false, "textconv initial add: " .. result.stderr end
+	result = run({
+		"git", "-c", "user.name=Probe", "-c", "user.email=probe@example.invalid",
+		"commit", "-qm", "textconv fixture",
+	}, converter_repo)
+	if result.code ~= 0 then return false, "textconv fixture commit: " .. result.stderr end
+	vim.fn.writefile({ "after" }, converter_repo .. "/sample.txt")
+	result = run({ "git", "add", "--", "sample.txt" }, converter_repo)
+	if result.code ~= 0 then return false, "textconv staged add: " .. result.stderr end
+	local converter_marker = tmp .. "/textconv-ran"
+	local converter_script = tmp .. "/textconv.sh"
+	vim.fn.writefile({
+		"#!/bin/sh",
+		"printf called > " .. converter_marker,
+		"cat \"$1\"",
+	}, converter_script)
+	vim.fn.setfperm(converter_script, "rwxr-xr-x")
+	result = run({ "git", "config", "diff.probe.textconv", converter_script }, converter_repo)
+	if result.code ~= 0 then return false, "textconv config: " .. result.stderr end
+	result = run({ "git", "config", "color.ui", "always" }, converter_repo)
+	if result.code ~= 0 then return false, "color config: " .. result.stderr end
+	local converter_buf = vim.api.nvim_create_buf(false, true)
+	vim.api.nvim_buf_set_name(converter_buf, editmsg(converter_repo))
+	vim.fn.FugitiveWorkTree = function() return "" end
+	local converter_diff = require("ulvim.plugins.opencode").staged_diff({ buf = converter_buf })
+	vim.fn.FugitiveWorkTree = original_worktree
+	if type(converter_diff) ~= "string" or not converter_diff:find("after", 1, true) then
+		return false, "textconv fixture did not return the staged text diff"
+	end
+	if converter_diff:find("\27", 1, true) then return false, "color codes leaked into the staged diff context" end
+	if vim.fn.filereadable(converter_marker) == 1 then return false, "configured textconv command was executed" end
+	vim.api.nvim_buf_delete(converter_buf, { force = true })
+	local function rejected_draft(repo, name)
+		local buf = vim.api.nvim_create_buf(false, true)
+		vim.api.nvim_buf_set_name(buf, editmsg(repo))
+		vim.api.nvim_set_current_buf(buf)
+		vim.bo[buf].filetype = "gitcommit"
+		local mapping = vim.fn.maparg("<leader>oc", "n", false, true)
+		local opencode = require("opencode")
+		local original_ask, original_notify = opencode.ask, vim.notify
+		local ask_calls, notification = 0, ""
+		opencode.ask = function() ask_calls = ask_calls + 1 end
+		vim.notify = function(message) notification = tostring(message) end
+		local ok, err = pcall(mapping.callback)
+		opencode.ask, vim.notify = original_ask, original_notify
+		vim.api.nvim_buf_delete(buf, { force = true })
+		if not ok then return nil, tostring(err) end
+		return ask_calls, notification, name
+	end
+	local empty_repo = tmp .. "/empty-repo"
+	vim.fn.mkdir(empty_repo, "p")
+	result = run({ "git", "init", "-q" }, empty_repo)
+	if result.code ~= 0 then return false, "empty repo init: " .. result.stderr end
+	local empty_asks, empty_notice = rejected_draft(empty_repo, "empty")
+	if empty_asks ~= 0 or not empty_notice:find("no staged changes", 1, true) then
+		return false, "draft action did not stop with a diagnostic when nothing was staged"
+	end
+	local large_repo = tmp .. "/large-repo"
+	vim.fn.mkdir(large_repo, "p")
+	result = run({ "git", "init", "-q" }, large_repo)
+	if result.code ~= 0 then return false, "large repo init: " .. result.stderr end
+	vim.fn.writefile({ string.rep("large staged payload ", 4000) }, large_repo .. "/large.txt")
+	result = run({ "git", "add", "--", "large.txt" }, large_repo)
+	if result.code ~= 0 then return false, "large diff add: " .. result.stderr end
+	local large_asks, large_notice = rejected_draft(large_repo, "large")
+	if large_asks ~= 0 or not large_notice:find("draft limit", 1, true) then
+		return false, "oversized staged diff was not rejected with a diagnostic"
+	end
+	vim.api.nvim_set_current_buf(commit_buf)
+	staged_before = run({ "git", "diff", "--cached", "--no-ext-diff", "--no-textconv", "--no-color", "--" })
+	if staged_before.code ~= 0 then return false, "could not snapshot final staged fixture" end
+	local commit = vim.fn.maparg("<leader>oc", "n", false, true)
+	if commit.desc ~= "Draft commit message with OpenCode" then return false, "missing gitcommit-local draft mapping" end
+	if commit.buffer ~= 1 then return false, "commit draft mapping is not buffer-local" end
+	if type(commit.callback) ~= "function" then return false, "missing commit draft callback" end
+	local Promise = require("opencode.promise")
+	local previous_discovery = package.loaded["opencode.server.discovery"]
+	local sent_prompt, create_body, prompt_session
+	local server = {
+		cwd = decoy,
+		request = function(_, path, method, body)
+			if path == "/api/session" and method == "POST" then
+				create_body = body
+				return Promise.resolve({ data = { id = "restricted-fixture-session" } })
+			end
+			if path == "/api/session/restricted-fixture-session" and method == "GET" then
+				return Promise.resolve({ data = {
+					id = "restricted-fixture-session",
+					location = { directory = create_body.location.directory },
+					permissions = { { action = "*", resource = "*", effect = "deny" } },
+				} })
+			end
+			return Promise.reject("unexpected OpenCode request: " .. method .. " " .. path)
+		end,
+		prompt = function(_, session, prompt)
+			prompt_session, sent_prompt = session, prompt
+			return Promise.resolve({})
+		end,
+	}
+	package.loaded["opencode.server.discovery"] = {
+		get = function() return Promise.resolve(server) end,
+	}
+	local buffer_before = { "existing draft sentinel" }
+	vim.api.nvim_buf_set_lines(commit_buf, 0, -1, false, buffer_before)
+	vim.bo[commit_buf].modified = true
+	local modified_before = vim.bo[commit_buf].modified
+	vim.fn.writefile({ "existing commit message sentinel" }, commit_path)
+	local commit_message_before = table.concat(vim.fn.readfile(commit_path), "\n")
+	local refs_before = run({ "git", "for-each-ref", "--format=%(refname) %(objectname)" }).stdout
+	local original_notify, notification = vim.notify, nil
+	vim.notify = function(message) notification = tostring(message) end
+	local callback_ok, callback_err = pcall(commit.callback)
+	local sent = callback_ok and vim.wait(5000, function() return sent_prompt ~= nil end, 10)
+	package.loaded["opencode.server.discovery"] = previous_discovery
+	vim.notify = original_notify
+	if not callback_ok then return false, "commit draft action: " .. tostring(callback_err) end
+	if not sent then
+		return false, "restricted OpenCode session did not receive its draft prompt"
+	end
+	if not notification or not notification:find("restricted OpenCode session", 1, true) then
+		return false, "draft action did not identify its restricted OpenCode session"
+	end
+	if not create_body or vim.uv.fs_realpath(create_body.location.directory) ~= vim.uv.fs_realpath(tmp) then
+		return false, ("restricted session directory mismatch: got %s, want %s"):format(
+			vim.inspect(create_body and create_body.location and create_body.location.directory),
+			vim.inspect(tmp)
+		)
+	end
+	if type(create_body.permissions) ~= "table" or #create_body.permissions ~= 1 then
+		return false, "restricted session did not request one deny-all rule"
+	end
+	local permission = create_body.permissions[1]
+	if permission.action ~= "*" or permission.resource ~= "*" or permission.effect ~= "deny" then
+		return false, "restricted session did not request deny-all permissions"
+	end
+	if prompt_session ~= "restricted-fixture-session" then return false, "draft used the wrong OpenCode session" end
+	if not sent_prompt:find("concise commit message", 1, true) then return false, "sent prompt omits concise commit-message request" end
+	if not sent_prompt:find(staged_before.stdout, 1, true) then return false, "sent prompt omits the exact staged diff" end
+	local diff_occurrences, search_from = 0, 1
+	while true do
+		local _, diff_end = sent_prompt:find(staged_before.stdout, search_from, true)
+		if not diff_end then break end
+		diff_occurrences = diff_occurrences + 1
+		search_from = diff_end + 1
+	end
+	if diff_occurrences ~= 1 then return false, "rendered prompt did not include the staged diff exactly once" end
+	for _, sentinel in ipairs({
+		"must not be sent",
+		"unstaged sentinel",
+		"untracked sentinel",
+		"second untracked sentinel",
+	}) do
+		if sent_prompt:find(sentinel, 1, true) then return false, "sent prompt leaked " .. sentinel end
+	end
+	if not vim.deep_equal(vim.api.nvim_buf_get_lines(commit_buf, 0, -1, false), buffer_before) then
+		return false, "commit draft action modified the commit buffer"
+	end
+	if vim.bo[commit_buf].modified ~= modified_before then return false, "commit draft action changed the buffer's modified state" end
+	if table.concat(vim.fn.readfile(commit_path), "\n") ~= commit_message_before then
+		return false, "commit draft action overwrote the existing commit message"
+	end
+	result = run({ "git", "diff", "--cached", "--no-textconv", "--no-color", "--no-ext-diff", "--" })
+	if result.code ~= 0 or result.stdout ~= staged_before.stdout then
+		return false, "commit draft action changed the staged index"
+	end
+	result = run({ "git", "rev-parse", "--verify", "HEAD" })
+	if result.code == 0 then return false, "commit draft action created a commit" end
+	if run({ "git", "for-each-ref", "--format=%(refname) %(objectname)" }).stdout ~= refs_before then
+		return false, "commit draft action changed repository refs"
+	end
+	local unsafe_prompted, unsafe_result
+	local unsafe_server = {
+		request = function(_, path, method)
+			if path == "/api/session" and method == "POST" then
+				return Promise.resolve({ id = "unverified-session" })
+			end
+			return Promise.resolve({ id = "unverified-session", permissions = {} })
+		end,
+		prompt = function() unsafe_prompted = true; return Promise.resolve({}) end,
+	}
+	require("ulvim.plugins.opencode")
+		.send_restricted_draft(unsafe_server, tmp, "must not send")
+		:next(function() unsafe_result = "unexpected success" end)
+		:catch(function(reason) unsafe_result = tostring(reason) end)
+	if not vim.wait(5000, function() return unsafe_result ~= nil end, 10) then
+		return false, "unconfirmed session permissions did not fail closed"
+	end
+	if unsafe_prompted then return false, "draft was sent before deny-all permissions were confirmed" end
+	if not unsafe_result:find("did not confirm deny-all", 1, true) then
+		return false, "unconfirmed session permissions returned the wrong diagnostic"
+	end
+	vim.bo[commit_buf].modified = false
+	vim.api.nvim_buf_delete(commit_buf, { force = true })
+	return true, "draft uses a separately confirmed deny-all session and preserves staged-only context without side effects"
+end
 C["unmapped"] = function(mode, lhs) return maprhs(mode, lhs) == nil, lhs .. " in " .. mode end
 C["no-git-add-all"] = function()
 	for _, m in ipairs({ "n", "i", "x", "v", "o", "t", "c" }) do

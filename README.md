@@ -124,6 +124,8 @@ The leader is `Space`. Press it and wait to see every key below it. Keys are for
 | `Space f t` | file explorer in a float |
 | `Shift-h` / `Shift-l` | previous / next buffer |
 | `Space b` / `Space i` | bold / italic: in visual mode it wraps the selection at once; in normal mode it opens a key-hint group and `Enter` wraps the word |
+| `Space o a` / `Space o s` | ask OpenCode / choose an OpenCode action |
+| `Space o c` in a Git commit buffer | ask OpenCode to draft from staged changes; copy, review, and save the message yourself |
 | `Space u z` | focus layout |
 | `ZR` | restart Neovim in place |
 
@@ -159,6 +161,11 @@ The leader is `Space`. Press it and wait to see every key below it. Keys are for
 | `Space y y` | yank the whole buffer to the clipboard |
 | `Space y f` | copy `path:line` to the clipboard |
 | `Space d d` | delete the buffer's text and start typing |
+| **OpenCode** | |
+| `Space o a` | ask OpenCode about the current buffer or selection |
+| `Space o s` | choose an OpenCode action |
+| `go` / `goo` | send a visual range / current line to OpenCode |
+| `Space o c` in a Git commit buffer | ask OpenCode for a concise draft from the staged diff; copy it into the buffer, then review and save |
 | **Finding and toggles** | |
 | `Ctrl-Space`, `Space f f` | ranked file finder |
 | `Space f t` / `Space f T` | file explorer in a float / in the window |
@@ -194,7 +201,10 @@ It also sets `EDITOR`, `VISUAL` and `MANPAGER` to Neovim.
 bun tests/run.ts                 # every check
 bun tests/run.ts ISC-12 ISC-41   # just these
 bun tests/run.ts --unattended    # skip the checks whose script declares it needs a live terminal
+bun tests/run.ts --isa ISC-1 ISC-2 ISC-3  # private criteria in ISA.md
 ```
+
+The public `CHECKS.md` suite remains the default, including in CI; `--isa` explicitly selects a root `ISA.md` test strategy.
 
 The pinned-Neovim checks need the installer to have run. CI runs the checks on macOS for every push.
 
@@ -202,7 +212,7 @@ The pinned-Neovim checks need the installer to have run. CI runs the checks on m
 
 ## What goes over the network
 
-Plugins, tree-sitter parsers and the pinned Neovim come from GitHub. Images are fetched in two cases you can see coming, listed below, and one check asks the GitHub API for each plugin's last push. Nothing else in ULVim makes a network request, it runs no server, and it sends no telemetry.
+Plugins, tree-sitter parsers and the pinned Neovim come from GitHub. Images are fetched in two cases you can see coming, listed below, and one check asks the GitHub API for each plugin's last push. OpenCode actions send the context you invoke them with to your configured OpenCode server; otherwise ULVim sends no editor content and no telemetry.
 
 <details>
 <summary><b>Every request, in detail</b></summary>
@@ -214,6 +224,7 @@ Plugins, tree-sitter parsers and the pinned Neovim come from GitHub. Images are 
 - **Images in markdown.** In a terminal that can show images, moving the cursor onto an image link opens a preview float, and for a remote image (an `http` or `https` link) that preview downloads the image with `curl`.
 - **Image paste.** With an image URL on the clipboard, `Space i i` asks that URL whether it is an image, and outside markdown files downloads it.
 - **The checks.** The fresh-plugins check asks GitHub for each plugin's last push: through the `gh` CLI when it is installed and logged in, and through the public GitHub API otherwise.
+- **OpenCode.** `Space o a`, `Space o s`, `go` / `goo`, and the Git commit-buffer action send the selected prompt context to the OpenCode server you configured. The commit action includes up to 64 KiB of staged diff and does not send unstaged or untracked changes. It creates a separate session with a server-confirmed deny-all tool rule; if the server cannot confirm that rule and the repository directory, the prompt is not sent. The session stays in OpenCode history for review.
 
 </details>
 

@@ -47,6 +47,11 @@ const checks: Record<string, (arg?: string) => [boolean, string]> = {
     const hits = notInLock(/cmp|blink|copilot|snippet|luasnip|completion/i);
     return [hits.length === 0, hits.join(", ") || "none"];
   },
+  "opencode-no-auto-commit": () => {
+    const source = read(join(ROOT, "lua/ulvim/plugins/opencode.lua"));
+    const unsafe = /\{\s*["']git["'][\s\S]{0,200}?["']commit["']|\bgit\s+commit\b|nvim_buf_set_(?:lines|text)|(?:vim\.fn\.)?(?:setline|setbufline)\s*\(|(?:vim\.fn\.)?writefile\s*\(|io\.open\s*\(|(?:vim\.(?:uv|loop)\.)?fs_(?:open|write)\s*\(|\bvim\.cmd\s*\(|\bnvim_(?:command|exec2?)\s*\(|\b(?:vim\.)?system\s*\([\s\S]{0,240}?\.\./i.test(source);
+    return [!unsafe, unsafe ? "OpenCode integration commits or writes the draft" : "draft only"];
+  },
   "no-config-path": () => {
     // Only the installer and the tests that check the link it makes may name that path.
     const owners = ["static.ts", "cutover.ts", "shell.ts", "scripts/install.ts"];
