@@ -1,11 +1,10 @@
 // Runs ULVim's checks and prints one line per criterion.
-//   bun tests/run.ts                 all rows
-//   bun tests/run.ts ISC-12 ISC-40   just those
+//   bun tests/run.ts                 all public CHECKS.md rows
+//   bun tests/run.ts ISC-12 ISC-40   just public checks
+//   bun tests/run.ts --isa ISC-1     private ISA.md criteria
 //   bun tests/run.ts --json          machine-readable
 //   bun tests/run.ts --unattended    skip rows whose script needs a live terminal
-// The rows come from the table in CHECKS.md. A private criteria file (ISA.md), when present at
-// the repo root, is read instead, in the same table format. A row's command cell is a backticked
-// command, run from the repo root with NVIM_APPNAME=ulvim.
+// A row's command cell is a backticked command, run from the repo root with NVIM_APPNAME=ulvim.
 // A script that needs a live terminal says so with a line reading `// needs: live-terminal`.
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -42,9 +41,10 @@ export function parseRows(text: string): Row[] {
   return [];
 }
 
-export function loadRows(root = ROOT): { source: string; rows: Row[] } {
-  const isa = join(root, "ISA.md");
-  if (existsSync(isa)) {
+export function loadRows(root = ROOT, useIsa = false): { source: string; rows: Row[] } {
+  if (useIsa) {
+    const isa = join(root, "ISA.md");
+    if (!existsSync(isa)) return { source: "none", rows: [] };
     const text = readFileSync(isa, "utf8");
     const start = text.indexOf("\n## Test Strategy");
     if (start < 0) return { source: "ISA.md", rows: [] };
@@ -70,7 +70,7 @@ if (import.meta.main) {
   const json = args.includes("--json");
   const only = args.filter((a) => a.startsWith("ISC-"));
   const unattended = args.includes("--unattended");
-  const { source, rows } = loadRows();
+  const { source, rows } = loadRows(ROOT, args.includes("--isa"));
   const results: { isc: string; pass: boolean; out: string; skipped?: boolean }[] = [];
   if (source === "none") results.push({ isc: "-", pass: false, out: "no ISA.md or CHECKS.md at the repo root" });
   for (const id of only) if (!rows.some((r) => r.isc === id)) results.push({ isc: id, pass: false, out: `not a row in ${source}` });

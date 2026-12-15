@@ -16,24 +16,18 @@ OpenCode is the assistant ULVim exposes by default, and it helps draft Git commi
 ### L1
 When OpenCode is installed, ULVim provides a direct, discoverable way to ask it about the current buffer or selection. In a Git commit buffer, a dedicated action asks OpenCode to draft a concise commit message using the staged changes as context. The user chooses whether to copy the draft into the commit buffer, edit it, and save it; ULVim never commits automatically. These capabilities use the existing OpenCode integration and require no Copilot plugin or account.
 
-## Principal's stated goal
-
-> "we have installed claude code, opencode we need change to use opencode as default"
-
-Selected scope: make OpenCode the default assistant integration and Git commit-message helper inside ULVim.
-
 ## Features
 
 ### F1 — OpenCode editor and commit-message actions
 
 - [x] **ISC-1:** ULVim exposes discoverable OpenCode actions for asking about the current buffer/selection and selecting an OpenCode action.
-  **Test Strategy:** `bun tests/run.ts ISC-1`; headless probe verifies the mappings and their descriptions.
+  **Test Strategy:** `bun tests/run.ts --isa ISC-1`; headless probe verifies the mappings and their descriptions.
 
-- [x] **ISC-2:** A Git commit buffer exposes an OpenCode action that includes that repository's staged diff as context and asks for a concise commit message, even when OpenCode's server uses a different working directory.
-  **Test Strategy:** `bun tests/run.ts ISC-2`; headless probe invokes the `gitcommit`-local action through `opencode.ask`, verifies both Fugitive and `.git`-root repository resolution against a server rooted in a separate staged decoy repository, and confirms the rendered prompt contains staged content only.
+- [x] **ISC-2:** A Git commit buffer exposes an OpenCode action that creates a separate session for that repository, confirms its deny-all tool permissions, and includes only that repository's staged diff when asking for a concise commit message; absent or mismatched metadata never falls through to another repository.
+  **Test Strategy:** `bun tests/run.ts --isa ISC-2`; headless probe verifies Fugitive and path-based `.git` resolution (including linked worktrees and nested repositories), staged-only context, exact repository directory on the new session, and that the draft is never sent unless the server confirms the session's deny-all rule. Session API contract: [OpenCode session API](https://github.com/anomalyco/opencode/blob/dev/packages/core/src/plugin/skill/opencode/api/session/index.md).
 
-- [x] **ISC-3:** ULVim's OpenCode integration neither runs `git commit` (including argument-vector invocations) nor writes the draft into the commit buffer; the user chooses whether to use and save it.
-  **Test Strategy:** `bun tests/run.ts ISC-3`; headless probe verifies the rendered ask leaves the commit buffer unchanged, preserves the staged diff, and creates no commit; the static check rejects common direct commit/write forms.
+- [x] **ISC-3:** ULVim neither commits nor writes the commit buffer or `COMMIT_EDITMSG`, and it sends the draft only to a new session whose server-confirmed permission rule denies every tool.
+  **Test Strategy:** `bun tests/run.ts --isa ISC-3`; headless probe starts with a modified commit buffer and existing `COMMIT_EDITMSG`, verifies both remain byte-for-byte unchanged and staged/index/ref state is preserved, and proves an unconfirmed permission response prevents the prompt request. The static guard rejects direct commit invocations, Vim command execution, direct buffer/file writes and dynamically concatenated subprocess arguments.
 
 ## Test Strategy
 
@@ -46,7 +40,7 @@ Selected scope: make OpenCode the default assistant integration and Git commit-m
 ## Anti-criteria
 
 - No Copilot plugin, account, or credential is required.
-- No generated commit message is committed or saved without the user's action.
+- The generated message remains for review in OpenCode history; ULVim never writes or commits it.
 - Existing Git/Fugitive workflows and ULVim startup remain functional.
 
 ## Decisions
@@ -57,9 +51,10 @@ Selected scope: make OpenCode the default assistant integration and Git commit-m
 ## Status
 
 - phase: complete
-- progress: true
+- progress: false
 - ISC-1: pass — focused headless probe confirmed OpenCode mappings and `autoread`.
-- ISC-2: pass — headless probe invokes the mapped action through the real `opencode.ask` and context-rendering pipeline; it confirms both Fugitive and `.git`-root fallback resolve the commit buffer's repository despite a separate staged decoy, and the transmitted prompt contains the exact staged diff while excluding unstaged and untracked sentinels.
-- ISC-3: pass — headless probe confirmed the action left the commit buffer and its modified state unchanged, did not save it, preserved the exact staged diff, and created no commit; `bun tests/static.ts opencode-no-auto-commit` passed its static guard.
-- Final focused run: `XDG_CONFIG_HOME=/tmp/opencode/ulvim-test-config bun tests/run.ts ISC-1 ISC-2 ISC-3` — 3/3 pass; standalone static guard and `git diff --check` also pass.
+- ISC-2: pass — focused headless probe verified the create/GET/prompt API sequence, exact repository location, staged-only prompt and deny-all session rule.
+- ISC-3: pass — focused headless probe verified unchanged buffer, commit message, index and refs; missing permission confirmation blocks prompt submission; static guard passes.
+- Final focused run: `XDG_CONFIG_HOME=/tmp/opencode/ulvim-test-config bun tests/run.ts --isa ISC-1 ISC-2 ISC-3` — 3/3 pass. `bun tests/static.ts opencode-no-auto-commit`, runner suite selection, Lua syntax loading, and `git diff --check` pass.
+- Verification boundary: API behavior is grounded in the linked OpenCode contract; the probe uses a fake server and does not exercise a live OpenCode daemon.
 - Earlier evidence: focused headless probes passed 3/3; a real `opencode run` on a staged fixture returned `docs: add sample feature release note`. Review found the original probe and static check insufficient; those results do not close ISC-2/ISC-3.

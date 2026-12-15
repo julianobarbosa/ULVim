@@ -201,7 +201,10 @@ It also sets `EDITOR`, `VISUAL` and `MANPAGER` to Neovim.
 bun tests/run.ts                 # every check
 bun tests/run.ts ISC-12 ISC-41   # just these
 bun tests/run.ts --unattended    # skip the checks whose script declares it needs a live terminal
+bun tests/run.ts --isa ISC-1 ISC-2 ISC-3  # private criteria in ISA.md
 ```
+
+The public `CHECKS.md` suite remains the default, including in CI; `--isa` explicitly selects a root `ISA.md` test strategy.
 
 The pinned-Neovim checks need the installer to have run. CI runs the checks on macOS for every push.
 
@@ -209,7 +212,7 @@ The pinned-Neovim checks need the installer to have run. CI runs the checks on m
 
 ## What goes over the network
 
-Plugins, tree-sitter parsers and the pinned Neovim come from GitHub. Images are fetched in two cases you can see coming, listed below, and one check asks the GitHub API for each plugin's last push. Nothing else in ULVim makes a network request, it runs no server, and it sends no telemetry.
+Plugins, tree-sitter parsers and the pinned Neovim come from GitHub. Images are fetched in two cases you can see coming, listed below, and one check asks the GitHub API for each plugin's last push. OpenCode actions send the context you invoke them with to your configured OpenCode server; otherwise ULVim sends no editor content and no telemetry.
 
 <details>
 <summary><b>Every request, in detail</b></summary>
@@ -221,6 +224,7 @@ Plugins, tree-sitter parsers and the pinned Neovim come from GitHub. Images are 
 - **Images in markdown.** In a terminal that can show images, moving the cursor onto an image link opens a preview float, and for a remote image (an `http` or `https` link) that preview downloads the image with `curl`.
 - **Image paste.** With an image URL on the clipboard, `Space i i` asks that URL whether it is an image, and outside markdown files downloads it.
 - **The checks.** The fresh-plugins check asks GitHub for each plugin's last push: through the `gh` CLI when it is installed and logged in, and through the public GitHub API otherwise.
+- **OpenCode.** `Space o a`, `Space o s`, `go` / `goo`, and the Git commit-buffer action send the selected prompt context to the OpenCode server you configured. The commit action includes up to 64 KiB of staged diff and does not send unstaged or untracked changes. It creates a separate session with a server-confirmed deny-all tool rule; if the server cannot confirm that rule and the repository directory, the prompt is not sent. The session stays in OpenCode history for review.
 
 </details>
 
