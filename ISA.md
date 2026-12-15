@@ -29,11 +29,11 @@ Selected scope: make OpenCode the default assistant integration and Git commit-m
 - [x] **ISC-1:** ULVim exposes discoverable OpenCode actions for asking about the current buffer/selection and selecting an OpenCode action.
   **Test Strategy:** `bun tests/run.ts ISC-1`; headless probe verifies the mappings and their descriptions.
 
-- [x] **ISC-2:** A Git commit buffer exposes an OpenCode action that includes the staged diff as context and asks for a concise commit message.
-  **Test Strategy:** `bun tests/run.ts ISC-2`; headless probe checks the `gitcommit`-local mapping, prompt, and staged-diff context resolver.
+- [x] **ISC-2:** A Git commit buffer exposes an OpenCode action that includes that repository's staged diff as context and asks for a concise commit message, even when OpenCode's server uses a different working directory.
+  **Test Strategy:** `bun tests/run.ts ISC-2`; headless probe invokes the `gitcommit`-local action through `opencode.ask`, verifies both Fugitive and `.git`-root repository resolution against a server rooted in a separate staged decoy repository, and confirms the rendered prompt contains staged content only.
 
-- [x] **ISC-3:** ULVim's OpenCode integration neither runs `git commit` nor writes the draft into the commit buffer; the user chooses whether to use and save it.
-  **Test Strategy:** `bun tests/run.ts ISC-3`; static check confirms the feature only requests a draft and does not execute a commit.
+- [x] **ISC-3:** ULVim's OpenCode integration neither runs `git commit` (including argument-vector invocations) nor writes the draft into the commit buffer; the user chooses whether to use and save it.
+  **Test Strategy:** `bun tests/run.ts ISC-3`; headless probe verifies the rendered ask leaves the commit buffer unchanged, preserves the staged diff, and creates no commit; the static check rejects common direct commit/write forms.
 
 ## Test Strategy
 
@@ -41,7 +41,7 @@ Selected scope: make OpenCode the default assistant integration and Git commit-m
 |---|---|---|---|
 | ISC-1 | OpenCode assistant mappings | both ask and select mappings present | `PROBE='opencode-maps' nvim --headless +'luafile tests/probe.lua'` |
 | ISC-2 | Git commit draft mapping and staged-diff context | mapping is local to gitcommit and staged diff is included | `PROBE='opencode-commit' nvim --headless +'luafile tests/probe.lua'` |
-| ISC-3 | No automatic commit | no git commit command in OpenCode integration | `bun tests/static.ts opencode-no-auto-commit` |
+| ISC-3 | No automatic commit or buffer write | staged diff and commit-buffer contents remain unchanged, and no commit exists | `bun tests/static.ts opencode-no-auto-commit && PROBE='opencode-commit' nvim --headless +'luafile tests/probe.lua'` |
 
 ## Anti-criteria
 
@@ -59,6 +59,7 @@ Selected scope: make OpenCode the default assistant integration and Git commit-m
 - phase: complete
 - progress: true
 - ISC-1: pass — focused headless probe confirmed OpenCode mappings and `autoread`.
-- ISC-2: pass — focused headless probe confirmed buffer-local mapping, staged-diff prompt context, and fixture diff; a real `opencode run` on the staged fixture returned `docs: add sample feature release note`.
-- ISC-3: pass — `bun tests/static.ts opencode-no-auto-commit` reported `PASS ... draft only`.
-- Focused run: `XDG_CONFIG_HOME=/tmp/opencode/ulvim-test-config bun tests/run.ts ISC-1 ISC-2 ISC-3` — 3/3 pass; `ISC-2` rerun after strengthening its prompt assertion — 1/1 pass.
+- ISC-2: pass — headless probe invokes the mapped action through the real `opencode.ask` and context-rendering pipeline; it confirms both Fugitive and `.git`-root fallback resolve the commit buffer's repository despite a separate staged decoy, and the transmitted prompt contains the exact staged diff while excluding unstaged and untracked sentinels.
+- ISC-3: pass — headless probe confirmed the action left the commit buffer and its modified state unchanged, did not save it, preserved the exact staged diff, and created no commit; `bun tests/static.ts opencode-no-auto-commit` passed its static guard.
+- Final focused run: `XDG_CONFIG_HOME=/tmp/opencode/ulvim-test-config bun tests/run.ts ISC-1 ISC-2 ISC-3` — 3/3 pass; standalone static guard and `git diff --check` also pass.
+- Earlier evidence: focused headless probes passed 3/3; a real `opencode run` on a staged fixture returned `docs: add sample feature release note`. Review found the original probe and static check insufficient; those results do not close ISC-2/ISC-3.

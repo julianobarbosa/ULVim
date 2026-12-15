@@ -49,7 +49,7 @@ const checks: Record<string, (arg?: string) => [boolean, string]> = {
   },
   "opencode-no-auto-commit": () => {
     const source = read(join(ROOT, "lua/ulvim/plugins/opencode.lua"));
-    const unsafe = /\bgit\s+commit\b|nvim_buf_set_(?:lines|text)|vim\.cmd\(["'](?:write|w)(?:\s|["'])/.test(source);
+    const unsafe = /\{\s*["']git["'][\s\S]{0,200}?["']commit["']|\bgit\s+commit\b|nvim_buf_set_(?:lines|text)|(?:vim\.fn\.)?setline\s*\(|(?:vim\.fn\.)?writefile\s*\(|io\.open\s*\(|(?:vim\.(?:uv|loop)\.)?fs_(?:open|write)\s*\(|vim\.cmd\(\s*["'](?:w|write|update)(?:\s|["'])|vim\.cmd\(\s*["'][^"']*\b(?:write|update)\b|vim\.cmd\(\s*["'][^"']*\bnormal!?[^"']*:\s*w(?:\s|<CR>|["'])|vim\.api\.nvim_command\(\s*["'][^"']*\b(?:write|update)\b/i.test(source);
     return [!unsafe, unsafe ? "OpenCode integration commits or writes the draft" : "draft only"];
   },
   "no-config-path": () => {

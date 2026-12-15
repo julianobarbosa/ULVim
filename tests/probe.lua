@@ -70,31 +70,96 @@ C["opencode-maps"] = function()
 end
 C["opencode-commit"] = function()
 	local tmp = tmpdir .. "/opencode-commit-" .. vim.uv.hrtime()
+	local decoy = tmp .. "-decoy"
 	vim.fn.mkdir(tmp, "p")
-	local function run(args)
-		local result = vim.system(args, { cwd = tmp, text = true, timeout = 5000 }):wait()
-		return result.code == 0, result.stderr
+	vim.fn.mkdir(decoy, "p")
+	local function run(args, cwd)
+		return vim.system(args, { cwd = cwd or tmp, text = true, timeout = 5000 }):wait()
 	end
-	local ok, err = run({ "git", "init", "-q" })
-	if not ok then return false, "git init: " .. err end
+	local result = run({ "git", "init", "-q" })
+	if result.code ~= 0 then return false, "git init: " .. result.stderr end
 	vim.fn.writefile({ "staged content" }, tmp .. "/sample.txt")
-	ok, err = run({ "git", "add", "--", "sample.txt" })
-	if not ok then return false, "git add: " .. err end
+	result = run({ "git", "add", "--", "sample.txt" })
+	if result.code ~= 0 then return false, "git add: " .. result.stderr end
+	vim.fn.writefile({ "unstaged sentinel" }, tmp .. "/sample.txt")
+	vim.fn.writefile({ "untracked sentinel" }, tmp .. "/untracked.txt")
+	local staged_before = run({ "git", "diff", "--cached", "--no-ext-diff", "--" })
+	if staged_before.code ~= 0 or not staged_before.stdout:find("staged content", 1, true) then
+		return false, "fixture did not retain its staged content"
+	end
+	result = run({ "git", "init", "-q" }, decoy)
+	if result.code ~= 0 then return false, "decoy git init: " .. result.stderr end
+	vim.fn.writefile({ "must not be sent" }, decoy .. "/private.txt")
+	result = run({ "git", "add", "--", "private.txt" }, decoy)
+	if result.code ~= 0 then return false, "decoy git add: " .. result.stderr end
 
 	vim.cmd("enew")
+	local commit_path = tmp .. "/COMMIT_EDITMSG"
+	vim.api.nvim_buf_set_name(0, commit_path)
 	vim.bo.filetype = "gitcommit"
+	local commit_buf = vim.api.nvim_get_current_buf()
+	if vim.fn.exists("*FugitiveWorkTree") ~= 1 then return false, "FugitiveWorkTree is unavailable" end
+	vim.api.nvim_buf_set_var(commit_buf, "git_dir", tmp .. "/.git")
+	local fugitive_root = vim.fn.FugitiveWorkTree(commit_buf)
+	if not fugitive_root or vim.fs.normalize(fugitive_root) ~= vim.fs.normalize(tmp) then
+		return false, "FugitiveWorkTree did not resolve the commit buffer repository"
+	end
+	local original_worktree = vim.fn.FugitiveWorkTree
+	vim.fn.FugitiveWorkTree = function() return "" end
+	local fallback_ok, fallback_diff = pcall(require("ulvim.plugins.opencode").staged_diff, {
+		buf = commit_buf,
+		server = { cwd = decoy },
+	})
+	vim.fn.FugitiveWorkTree = original_worktree
+	if not fallback_ok or fallback_diff ~= staged_before.stdout then
+		return false, "the .git-root fallback did not resolve the commit buffer repository"
+	end
 	local commit = vim.fn.maparg("<leader>oc", "n", false, true)
 	if commit.desc ~= "Draft commit message with OpenCode" then return false, "missing gitcommit-local draft mapping" end
 	if commit.buffer ~= 1 then return false, "commit draft mapping is not buffer-local" end
 	if type(commit.callback) ~= "function" then return false, "missing commit draft callback" end
-	local original, prompt = package.loaded.opencode, nil
-	package.loaded.opencode = { ask = function(value) prompt = value end }
-	commit.callback()
-	package.loaded.opencode = original
-	if not prompt or not prompt:find("@staged-diff", 1, true) then return false, "prompt omits staged-diff context" end
-	local diff = require("ulvim.plugins.opencode").staged_diff({ server = { cwd = tmp } })
-	if not diff or not diff:find("staged content", 1, true) then return false, "staged diff missing from OpenCode context" end
-	return true, "commit mapping and staged diff context"
+	local Promise = require("opencode.promise")
+	local previous_discovery = package.loaded["opencode.server.discovery"]
+	local previous_ask_ui = package.loaded["opencode.ui.ask"]
+	local sent_prompt
+	local server = {
+		cwd = decoy,
+		resolve_session = function() return Promise.resolve({ id = "fixture-session" }) end,
+		prompt = function(_, _, prompt) sent_prompt = prompt; return Promise.resolve({}) end,
+	}
+	package.loaded["opencode.server.discovery"] = {
+		get = function() return Promise.resolve(server) end,
+	}
+	package.loaded["opencode.ui.ask"] = {
+		ask = function(default) return Promise.resolve(default) end,
+	}
+	local buffer_before = vim.api.nvim_buf_get_lines(commit_buf, 0, -1, false)
+	local modified_before = vim.bo[commit_buf].modified
+	local callback_ok, callback_err = pcall(commit.callback)
+	local sent = callback_ok and vim.wait(5000, function() return sent_prompt ~= nil end, 10)
+	package.loaded["opencode.server.discovery"] = previous_discovery
+	package.loaded["opencode.ui.ask"] = previous_ask_ui
+	if not callback_ok then return false, "commit draft action: " .. tostring(callback_err) end
+	if not sent then
+		return false, "OpenCode ask pipeline did not send its rendered prompt"
+	end
+	if not sent_prompt:find("concise commit message", 1, true) then return false, "sent prompt omits concise commit-message request" end
+	if not sent_prompt:find(staged_before.stdout, 1, true) then return false, "sent prompt omits the exact staged diff" end
+	for _, sentinel in ipairs({ "must not be sent", "unstaged sentinel", "untracked sentinel" }) do
+		if sent_prompt:find(sentinel, 1, true) then return false, "sent prompt leaked " .. sentinel end
+	end
+	if not vim.deep_equal(vim.api.nvim_buf_get_lines(commit_buf, 0, -1, false), buffer_before) then
+		return false, "commit draft action modified the commit buffer"
+	end
+	if vim.bo[commit_buf].modified ~= modified_before then return false, "commit draft action changed the buffer's modified state" end
+	if vim.fn.filereadable(commit_path) == 1 then return false, "commit draft action saved the commit buffer" end
+	result = run({ "git", "diff", "--cached", "--no-ext-diff", "--" })
+	if result.code ~= 0 or result.stdout ~= staged_before.stdout then
+		return false, "commit draft action changed the staged index"
+	end
+	result = run({ "git", "rev-parse", "--verify", "HEAD" })
+	if result.code == 0 then return false, "commit draft action created a commit" end
+	return true, "real ask rendering uses Fugitive's repository and preserves staged-only context without side effects"
 end
 C["unmapped"] = function(mode, lhs) return maprhs(mode, lhs) == nil, lhs .. " in " .. mode end
 C["no-git-add-all"] = function()

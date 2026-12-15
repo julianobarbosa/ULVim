@@ -7,8 +7,12 @@ local function builtin(name)
 end
 
 function M.staged_diff(context)
-	local cwd = context and context.server and context.server.cwd
-	local root = cwd or (context and context.buf and vim.fs.root(context.buf, ".git")) or vim.fn.getcwd()
+	local buf = context and context.buf
+	if not buf then return nil end
+	local root
+	if buf and vim.fn.exists("*FugitiveWorkTree") == 1 then root = vim.fn.FugitiveWorkTree(buf) end
+	if not root or root == "" then root = vim.fs.root(buf, ".git") end
+	if not root or root == "" then return nil end
 	local result = vim.system({ "git", "diff", "--cached", "--no-ext-diff", "--" }, {
 		cwd = root,
 		text = true,
