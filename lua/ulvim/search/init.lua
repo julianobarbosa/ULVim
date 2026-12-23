@@ -8,7 +8,7 @@
 -- bonus that fades the longer ago that was: v:oldfiles order, plus visit frecency from
 -- the plain-text open history (autocmds.lua), never a binary store (ISC-108).
 -- Change time was tried and measured worse: builds touch files nobody means.
--- Measured by tests/search_eval.lua, tuned on one half of the cases, reported on the other.
+-- Measured by a ranking eval of real searches, tuned on one half of the cases, reported on the other.
 local adapter = require("ulvim.search.snacks_adapter")
 local M = {}
 

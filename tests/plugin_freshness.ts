@@ -2,7 +2,7 @@
 // tests/freshness-exempt.txt (or an ISA.md Decisions line "freshness-exempt: <owner/repo> — <why>").
 //   bun tests/plugin_freshness.ts
 // Reads GitHub through an authenticated `gh` when one is on PATH, else the public API: 60 calls an
-// hour, or 5,000 with GITHUB_TOKEN set (CI provides one).
+// hour, or 5,000 with GITHUB_TOKEN set.
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 

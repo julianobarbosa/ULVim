@@ -8,7 +8,7 @@
 <h3 align="center">A stripped-down, ultra-fast Vim.<br>Install it once, then just use it.</h3>
 
 <p align="center">
-  <b>62&nbsp;ms</b>&nbsp;median&nbsp;startup &nbsp;·&nbsp; <b>19</b>&nbsp;pinned&nbsp;plugins &nbsp;·&nbsp; <b>~900</b>&nbsp;lines&nbsp;of&nbsp;Lua &nbsp;·&nbsp; <b>Neovim&nbsp;0.12</b> &nbsp;·&nbsp; <b>MIT</b>
+  <b>62&nbsp;ms</b>&nbsp;median&nbsp;startup &nbsp;·&nbsp; <b>19</b>&nbsp;pinned&nbsp;plugins &nbsp;·&nbsp; <b>~1,100</b>&nbsp;lines&nbsp;of&nbsp;Lua &nbsp;·&nbsp; <b>Neovim&nbsp;0.12</b> &nbsp;·&nbsp; <b>MIT</b>
 </p>
 
 <p align="center">
@@ -45,15 +45,15 @@ The installer:
 - links `~/.config/nvim` and `~/.config/ulvim` to the clone,
 - adds two lines to the end of `~/.zshrc`: a `# ULVim shell layer` marker comment and one line that sources `shell/ulvim.zsh`.
 
-It never replaces an existing `~/.config/nvim`; it stops and says how to move it aside. Rerunning it is safe, and `--check` reports every step without changing anything.
+It never replaces an existing `~/.config/nvim` or a `~/.local/bin/nvim` it did not make; it stops and says how to move it aside. Rerunning it is safe, and `--check` reports every step without changing anything.
 
 You can also hand the install to a coding agent: [INSTALL.md](INSTALL.md) is written for an agent to follow, with what to do for each step the installer refuses and how to roll back.
 
 **Requirements**
 
-- macOS on Apple silicon or Intel (Linux is not supported yet).
-- `git`, `zsh`, `bun`, Homebrew, and the Xcode Command Line Tools.
-- tree-sitter CLI 0.26 or newer: `brew install tree-sitter-cli`. Older ones fail every parser build silently.
+- macOS on Apple silicon or Intel, or Linux on x86-64 or arm64.
+- `git`, `zsh` and `bun`; on a Mac also Homebrew and the Xcode Command Line Tools, on Linux a C compiler (on Debian or Ubuntu, `apt install build-essential`).
+- tree-sitter CLI 0.26 or newer: `brew install tree-sitter-cli` on a Mac, the `tree-sitter-linux-*.gz` binary from its GitHub releases on Linux, unpacked to `~/.local/bin/tree-sitter`. Older ones fail every parser build silently.
 - A true-color terminal with a [Nerd Font](https://www.nerdfonts.com).
 - Optional: `fd`, which speeds up indexing folders that are not git repos; without it the indexer walks them itself.
 
@@ -119,7 +119,6 @@ The leader is `Space`. Press it and wait to see every key below it. Keys are for
 | Key | Does |
 |---|---|
 | `jk` | leave insert mode |
-| `Ctrl-s` | save (normal, insert, visual) |
 | `Ctrl-Space` | ranked file finder |
 | `Space f t` | file explorer in a float |
 | `Shift-h` / `Shift-l` | previous / next buffer |
@@ -138,7 +137,6 @@ The leader is `Space`. Press it and wait to see every key below it. Keys are for
 | **Moving and saving** | |
 | `jk` | leave insert mode (insert, terminal) |
 | `jl` | leave insert mode, save and quit (insert) |
-| `Ctrl-s` | save (normal, insert, visual) |
 | `Esc` | clear the search highlight |
 | `ZR` | restart Neovim in place (`:restart`) |
 | `Shift-h` / `Shift-l` | previous / next buffer |
@@ -204,15 +202,15 @@ bun tests/run.ts --unattended    # skip the checks whose script declares it need
 bun tests/run.ts --isa ISC-1 ISC-2 ISC-3  # private criteria in ISA.md
 ```
 
-The public `CHECKS.md` suite remains the default, including in CI; `--isa` explicitly selects a root `ISA.md` test strategy.
+The public `CHECKS.md` suite remains the default; `--isa` explicitly selects a root `ISA.md` test strategy.
 
-The pinned-Neovim checks need the installer to have run. CI runs the checks on macOS for every push.
+The pinned-Neovim checks need the installer to have run.
 
 > **Startup:** a median of 62 ms to `NVIM STARTED` over 9 headless runs (`bun tests/startup.ts --runs 9`), measured on 2026-11-06 on the public file set in a fresh home with its plugins and parsers installed, on an Apple M2 Ultra desktop busy with other work (load average about 100). The startup check fails above 303 ms.
 
 ## What goes over the network
 
-Plugins, tree-sitter parsers and the pinned Neovim come from GitHub. Images are fetched in two cases you can see coming, listed below, and one check asks the GitHub API for each plugin's last push. OpenCode actions send the context you invoke them with to your configured OpenCode server; otherwise ULVim sends no editor content and no telemetry.
+Plugins, tree-sitter parsers and the pinned Neovim come from GitHub. An image URL is fetched only when you paste one, preview tools you installed yourself may fetch, both listed below, and one check asks the GitHub API for each plugin's last push. OpenCode actions send the context you invoke them with to your configured OpenCode server; otherwise ULVim makes no network request, it runs no server, and it sends no telemetry.
 
 <details>
 <summary><b>Every request, in detail</b></summary>
@@ -220,8 +218,10 @@ Plugins, tree-sitter parsers and the pinned Neovim come from GitHub. Images are 
 
 - **Plugins.** `vim.pack` clones the nineteen plugins from GitHub on first start and fetches from GitHub when you review updates. The lockfile pins what it installs.
 - **Tree-sitter parsers.** On any start while one of the 24 parsers is missing (the first start, or after a failed build), nvim-treesitter downloads that parser's source as a tarball from its GitHub repository with `curl` and builds it locally. These sources are not checksum-verified.
+- **The tree-sitter CLI.** ULVim never downloads it. You install it (Homebrew on a Mac, the release binary on Linux) and the installer only checks its version. ULVim does not pin or verify the Linux binary: check its `sha256sum` against the digest on its release page.
 - **Neovim.** `bun scripts/install.ts` and `bun scripts/nvim-install.ts` download the pinned release tarball from Neovim's GitHub releases and check its sha256. `--check` and `--latest` also ask the GitHub API for the latest release.
-- **Images in markdown.** In a terminal that can show images, moving the cursor onto an image link opens a preview float, and for a remote image (an `http` or `https` link) that preview downloads the image with `curl`.
+- **Images in markdown.** In a terminal that can show images, moving the cursor onto an image link opens a preview float for a local image. A remote image (an `http` or `https` link) is never downloaded, so opening a document someone sent you makes no request.
+- **Diagram and math previews.** If you have installed the Mermaid CLI, or `tectonic` or `pdflatex`, the image preview renders mermaid and math blocks with that tool, and the tool may fetch what the block names. ULVim installs none of them.
 - **Image paste.** With an image URL on the clipboard, `Space i i` asks that URL whether it is an image, and outside markdown files downloads it.
 - **The checks.** The fresh-plugins check asks GitHub for each plugin's last push: through the `gh` CLI when it is installed and logged in, and through the public GitHub API otherwise.
 - **OpenCode.** `Space o a`, `Space o s`, `go` / `goo`, and the Git commit-buffer action send the selected prompt context to the OpenCode server you configured. The commit action includes up to 64 KiB of staged diff and does not send unstaged or untracked changes. It creates a separate session with a server-confirmed deny-all tool rule; if the server cannot confirm that rule and the repository directory, the prompt is not sent. The session stays in OpenCode history for review.
@@ -244,7 +244,7 @@ ULVim is a thin layer over other people's work. Thank you to [Neovim](https://gi
 |---|---|
 | **Look** | |
 | [tokyonight.nvim](https://github.com/folke/tokyonight.nvim) by [folke](https://github.com/folke) | colors |
-| [snacks.nvim](https://github.com/folke/snacks.nvim) by [folke](https://github.com/folke) | start screen, picker engine, input, image float |
+| [snacks.nvim](https://github.com/folke/snacks.nvim) by [folke](https://github.com/folke) | start screen, picker engine, input, notification toasts, image float |
 | [lualine.nvim](https://github.com/nvim-lualine/lualine.nvim) by [nvim-lualine](https://github.com/nvim-lualine) | statusline |
 | [tiny-cmdline.nvim](https://github.com/rachartier/tiny-cmdline.nvim) by [rachartier](https://github.com/rachartier) | floating command line |
 | [mini.icons](https://github.com/nvim-mini/mini.icons), [mini.tabline](https://github.com/nvim-mini/mini.tabline), [mini.clue](https://github.com/nvim-mini/mini.clue) by [nvim-mini](https://github.com/nvim-mini) | file icons, buffer tabs, key hints |

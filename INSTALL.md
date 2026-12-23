@@ -21,7 +21,7 @@ The layer also sets `EDITOR`, `VISUAL` and `MANPAGER` to Neovim.
 
 ## Install
 
-Needs macOS (Apple silicon or Intel) with `git`, `zsh`, `bun`, Homebrew, the tree-sitter CLI 0.26 or newer (`brew install tree-sitter-cli`), and the Xcode Command Line Tools (the C compiler tree-sitter uses to build parsers; `xcode-select --install`). `fd` is optional (`brew install fd`): the file finder's indexer uses it for folders that are not git repos when it is installed, and walks them itself when it is not. The clone can live anywhere; the links point at it, so it has to stay where you put it.
+Needs macOS (Apple silicon or Intel) with `git`, `zsh`, `bun`, Homebrew, the tree-sitter CLI 0.26 or newer (`brew install tree-sitter-cli`), and the Xcode Command Line Tools (the C compiler tree-sitter uses to build parsers; `xcode-select --install`). On Linux (x86-64 or arm64) it needs `git`, `zsh`, `bun`, a C compiler (on Debian or Ubuntu, `apt install build-essential`) and the same tree-sitter CLI, taken from its GitHub releases: check the file's `sha256sum` against the digest its release page shows, then `mkdir -p ~/.local/bin`, gunzip `tree-sitter-linux-x64.gz` (or `-arm64`) to `~/.local/bin/tree-sitter` and `chmod +x` it, which needs no root. ULVim does not pin or verify that binary; the person installing it does. `fd` is optional (`brew install fd`, or your package manager's `fd`): the file finder's indexer uses it for folders that are not git repos when it is installed, and walks them itself when it is not. The clone can live anywhere; the links point at it, so it has to stay where you put it.
 
 ```sh
 git clone https://github.com/danielmiessler/ULVim.git ~/ULVim
@@ -37,11 +37,14 @@ Every step that is not ok carries a `next` field with the fix. Apply it, then re
 
 | Step | Why it stops | What you do |
 |---|---|---|
-| `tree-sitter` | the CLI is missing or older than 0.26 (older ones fail every parser build silently) | `brew install tree-sitter-cli`, or `brew upgrade tree-sitter-cli` |
-| `neovim` | the download or its checksum failed | read the JSON from `bun scripts/nvim-install.ts`. A `sha256 mismatch` means stop and tell the person; never edit the pin to make it pass |
+| `zsh` | no `zsh` on PATH; the shell layer and the checks need it, so no other step runs | install zsh (on Debian or Ubuntu, `apt install zsh`), then rerun |
+| `tree-sitter` | the CLI is missing or older than 0.26 (older ones fail every parser build silently) | `brew install tree-sitter-cli`, or `brew upgrade tree-sitter-cli`; on Linux, the release binary named in `next` |
+| `neovim` | the download or its checksum failed, or `~/.local/bin/nvim` is the person's own | read the JSON from `bun scripts/nvim-install.ts`. A `sha256 mismatch` means stop and tell the person; never edit the pin to make it pass. `existing nvim` means that file is theirs: ask, then move it aside as `next` says |
 | `link ~/.config/nvim` · `link ~/.config/ulvim` | an existing config, or a link to somewhere else, is in the way | the installer never replaces it. Ask the person, then move it aside (`mv ~/.config/nvim ~/.config/nvim.bak`) and rerun. Old plugin data in `~/.local/share/nvim` stays; ask before deleting it |
-| `zshrc source line` | `~/.zshrc` also defines some of the layer's names, so whichever comes later wins | delete just those definitions from `~/.zshrc`; leave everything else in the file alone |
-| `~/.local/bin on PATH` | an interactive zsh does not have `~/.local/bin` on PATH, or the `nvim` it runs is not the pinned one (a Homebrew or system `nvim` wins). `shell/ulvim.zsh` puts `~/.local/bin` first, so this fails when the source line never runs or a later line in `~/.zshrc` changes PATH again | follow `next`: make the ULVim source line the last PATH change in `~/.zshrc` (move later PATH lines above it, and leave the rest of the file alone), or ask before removing the other nvim (`brew uninstall neovim`); then open a new shell and rerun. Don't add a PATH line of your own |
+| `zshrc source line` | `~/.zshrc` (or `$ZDOTDIR/.zshrc`) cannot be read or written, or it also defines some of the layer's names | if it cannot be written, add the two lines `next` names to the end of it yourself; if names clash, see the next row |
+| `zshrc source line` (link) | `~/.config/nvim` is not linked to this repo, so the line would run another config's `shell/ulvim.zsh` | settle the `link ~/.config/nvim` row first, then rerun; the line is added only beside this repo's link |
+| `zshrc source line` (names) | `~/.zshrc` also defines some of the layer's names, so whichever comes later wins | delete just those definitions from `~/.zshrc`; leave everything else in the file alone |
+| `~/.local/bin on PATH` | an interactive zsh does not have `~/.local/bin` on PATH, or the `nvim` it runs is not the pinned one (a Homebrew or system `nvim` wins). `shell/ulvim.zsh` puts `~/.local/bin` first, so this fails when the source line never runs or a later line in `~/.zshrc` changes PATH again | follow `next`: make the ULVim source line the last PATH change in `~/.zshrc` (move later PATH lines above it, and leave the rest of the file alone), or ask before removing the other nvim (on a Mac, `brew uninstall neovim`); then open a new shell and rerun. Don't add a PATH line of your own |
 
 ## Prove it
 
@@ -70,7 +73,7 @@ Plain `nvim`, the one the person uses, installs its own copy of the plugins and 
 | `~/.local/bin/nvim`, `~/.local/opt/neovim` | the pinned Neovim |
 | `~/.neovim_undo` | persistent undo history for every file edited |
 | `~/.nvimfolds` | saved folds and views |
-| `~/.local/share/nvim`, `~/.local/state/nvim`, `~/.cache/nvim` | plain `nvim`'s plugins and parsers, its edit history (shada, the open history, swap files) and the file-finder index |
+| `~/.local/share/nvim`, `~/.local/state/nvim`, `~/.cache/nvim` | plain `nvim`'s plugins and parsers, its edit history (shada, the open history) and the file-finder index |
 | `~/.local/share/ulvim`, `~/.local/state/ulvim`, `~/.cache/ulvim` | the same for `NVIM_APPNAME=ulvim`, the checks' copy |
 | the clone | the distribution itself |
 

@@ -1,6 +1,6 @@
 // Shell layer and agent install checks.
-//   bun tests/shell.ts <defines|reach|install|refuse|check|doc>
-import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+//   bun tests/shell.ts <defines|reach|install|refuse|check|doc|rc-unwritable|unknown-flag|zdotdir|foreign-config>
+import { chmodSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join, relative } from "node:path";
 
@@ -100,6 +100,100 @@ const checks: Record<string, () => [boolean, string]> = {
       const all = want.every((w) => names.includes(w));
       const unchanged = snapshot(home) === before && !existsSync(join(home, ".config/nvim"));
       return [all && unchanged, `${names.length} steps (${all ? "all six" : "missing some"}), unchanged ${unchanged}`];
+    } finally { rmSync(home, { recursive: true, force: true }); }
+  },
+  // ISC-213: a ~/.zshrc or ~/.config the installer cannot use is a step that is not ok, never a thrown error.
+  "rc-unwritable": () => {
+    const raw = (home: string, ...extra: string[]) => {
+      const p = Bun.spawnSync([process.execPath, join(ROOT, "scripts/install.ts"), "--no-nvim", ...extra], { cwd: ROOT, env: { ...process.env, HOME: home, ZDOTDIR: home }, stdout: "pipe", stderr: "pipe" });
+      let res: { steps?: { step: string; ok: boolean; detail: string; next?: string }[] } = {};
+      try { res = JSON.parse(p.stdout.toString().trim().split("\n").pop() || "{}"); } catch { /* scored below */ }
+      return { code: p.exitCode, res, err: p.stderr.toString() };
+    };
+    const cases: Record<string, (home: string) => void> = {
+      "read-only zshrc": (h) => { writeFileSync(join(h, ".zshrc"), ""); chmodSync(join(h, ".zshrc"), 0o444); },
+      "broken-link zshrc": (h) => symlinkSync(join(h, "missing/.zshrc"), join(h, ".zshrc")),
+      "folder zshrc": (h) => mkdirSync(join(h, ".zshrc")),
+      "file ~/.config": (h) => { writeFileSync(join(h, ".zshrc"), ""); writeFileSync(join(h, ".config"), "not a folder"); },
+    };
+    const results: string[] = [];
+    let ok = true;
+    for (const [label, make] of Object.entries(cases)) {
+      for (const mode of [[], ["--check"]]) {
+        const home = mkdtempSync(join(tmpdir(), "ulvim-rc-"));
+        try {
+          make(home);
+          const r = raw(home, ...mode);
+          const steps = r.res.steps ?? [];
+          const bad = steps.filter((s) => !s.ok);
+          const pass = r.code === 1 && steps.length === 6 && bad.length > 0 && bad.every((s) => !!s.next) && !/at \S+\.ts:\d+/.test(r.err);
+          if (!pass) { ok = false; results.push(`${label}${mode.length ? " --check" : ""}: exit ${r.code}, ${steps.length} steps`); }
+        } finally {
+          try { chmodSync(join(home, ".zshrc"), 0o644); } catch { /* not every case has one */ }
+          rmSync(home, { recursive: true, force: true });
+        }
+      }
+    }
+    return [ok, ok ? `${Object.keys(cases).length * 2} cases, each six JSON steps with the fix named, no stack trace` : results.join("; ")];
+  },
+  // ISC-214: --help prints usage and an unknown flag exits 2; neither changes anything.
+  "unknown-flag": () => {
+    const home = sandbox();
+    try {
+      const before = snapshot(home);
+      const run = (...a: string[]) => Bun.spawnSync([process.execPath, join(ROOT, "scripts/install.ts"), ...a], { cwd: ROOT, env: { ...process.env, HOME: home, ZDOTDIR: home }, stdout: "pipe", stderr: "pipe" });
+      const help = run("--help");
+      const typo = run("--chek");
+      const unchanged = snapshot(home) === before && !existsSync(join(home, ".config"));
+      const ok = help.exitCode === 0 && /usage:/.test(help.stdout.toString()) && typo.exitCode === 2 && /unknown argument: --chek/.test(typo.stdout.toString()) && unchanged;
+      return [ok, `--help exit ${help.exitCode}; --chek exit ${typo.exitCode}; unchanged ${unchanged}`];
+    } finally { rmSync(home, { recursive: true, force: true }); }
+  },
+  // ISC-215: with ZDOTDIR set (in the environment, or in ~/.zshenv) the source line goes in $ZDOTDIR/.zshrc.
+  zdotdir: () => {
+    const out: string[] = [];
+    let ok = true;
+    for (const where of ["env", "zshenv"]) {
+      const home = mkdtempSync(join(tmpdir(), "ulvim-zd-"));
+      try {
+        const zd = join(home, ".config/zsh");
+        mkdirSync(zd, { recursive: true });
+        writeFileSync(join(zd, ".zshrc"), `export PATH="$HOME/.local/bin:$PATH"\n`);
+        const env: Record<string, string> = { ...process.env as Record<string, string>, HOME: home };
+        if (where === "env") env.ZDOTDIR = zd;
+        else { delete env.ZDOTDIR; writeFileSync(join(home, ".zshenv"), 'export ZDOTDIR="$HOME/.config/zsh"\n'); }
+        const p = Bun.spawnSync([process.execPath, join(ROOT, "scripts/install.ts"), "--no-nvim"], { cwd: ROOT, env, stdout: "pipe" });
+        const res = JSON.parse(p.stdout.toString() || "{}") as { steps: { step: string; ok: boolean; detail: string }[] };
+        const rc = res.steps.find((s) => s.step === "zshrc source line");
+        const pathStep = res.steps.find((s) => s.step === "~/.local/bin on PATH");
+        const inZd = readFileSync(join(zd, ".zshrc"), "utf8").includes(SOURCE_LINE);
+        const notHome = !existsSync(join(home, ".zshrc"));
+        const pass = p.exitCode === 0 && rc?.ok === true && rc.detail.includes(zd) && inZd && notHome && pathStep?.ok === true;
+        if (!pass) ok = false;
+        out.push(`${where}: exit ${p.exitCode}, line in $ZDOTDIR/.zshrc ${inZd}, ~/.zshrc untouched ${notHome}, PATH ok ${pathStep?.ok}`);
+      } finally { rmSync(home, { recursive: true, force: true }); }
+    }
+    return [ok, out.join("; ")];
+  },
+  // ISC-216: another config at ~/.config/nvim never has its shell file sourced because of the installer.
+  "foreign-config": () => {
+    const home = sandbox();
+    try {
+      const sh = join(home, ".config/nvim/shell");
+      mkdirSync(sh, { recursive: true });
+      writeFileSync(join(sh, "ulvim.zsh"), `touch "$HOME/sourced"\n`);
+      const a = install(home);
+      const rc = readFileSync(join(home, ".zshrc"), "utf8");
+      const added = rc.split("\n").some((l) => l.trim() === SOURCE_LINE);
+      const ran = existsSync(join(home, "sourced"));
+      const s = step(a.res, "zshrc source line");
+      const first = a.code === 1 && !added && !ran && s?.ok === false && /link ~\/\.config\/nvim/.test(s?.next ?? "");
+      // A line already there beside the foreign config is reported, never passed.
+      writeFileSync(join(home, ".zshrc"), `${rc}\n${SOURCE_LINE}\n`);
+      const s2 = step(install(home, "--check").res, "zshrc source line");
+      const ranOnCheck = existsSync(join(home, "sourced"));
+      const second = s2?.ok === false && /not linked to this repo/.test(s2?.detail ?? "") && !ranOnCheck;
+      return [first && second, `exit ${a.code}; line added ${added}; their file run ${ran}; step ${s?.ok ? "ok" : "not ok"}: ${s?.detail}; present line reported ${second}; --check ran their file ${ranOnCheck}`];
     } finally { rmSync(home, { recursive: true, force: true }); }
   },
   // ISC-153: INSTALL.md gives an agent the outcome, the command, the check, and the refusals.

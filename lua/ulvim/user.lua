@@ -10,7 +10,7 @@
 -- as a warning. With no lua/user/, ULVim is the whole config.
 local M = { spec = {} }
 
--- Scheduled so the message lands after startup, where ui2 shows it, instead of during it.
+-- Scheduled so the message lands after startup, where it shows as a toast, instead of during it.
 local function report(msg, level)
 	vim.schedule(function() vim.notify("ULVim: " .. msg, level) end)
 end

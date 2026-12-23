@@ -61,7 +61,7 @@ vim.g.bullets_delete_last_bullet_if_empty = 1
 -- In-buffer markdown rendering, off by default; <leader>um toggles it (ISC-122).
 -- patterns.markdown.disable = false: by default render-markdown strips conceal_lines from
 -- the markdown query at setup, even while disabled, which brings back the code fence
--- lines tree-sitter hides (found by tests/look_compare.ts, ISC-98).
+-- lines tree-sitter hides (found by a side-by-side look comparison, ISC-98).
 require("render-markdown").setup({ enabled = false, patterns = { markdown = { disable = false } } })
 
 -- Focus layout for writing; <leader>uz toggles it (ISC-123).

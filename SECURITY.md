@@ -15,7 +15,6 @@ In scope is everything this repository ships:
 - the Neovim configuration (`init.lua` and everything under `lua/`)
 - the installers (`scripts/install.ts` and `scripts/nvim-install.ts`, including the checksum check on the Neovim download)
 - the scripts and the shell layer (`scripts/`, `shell/ulvim.zsh`)
-- the CI workflow under `.github/workflows/`
 
 Out of scope: bugs in Neovim itself or in the third-party plugins ULVim installs. Report those to their own projects. If ULVim's configuration makes one of them exploitable, that part is in scope here.
 

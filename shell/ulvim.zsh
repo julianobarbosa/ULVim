@@ -3,7 +3,7 @@
 # It reaches the config only through ~/.config/nvim (a link to the repo) and the
 # :UlFind command, never an internal Lua module.
 
-# The pinned Neovim is reached through ~/.local/bin/nvim. A fresh Mac does not have that
+# The pinned Neovim is reached through ~/.local/bin/nvim. A fresh machine may not have that
 # folder on PATH, and a Homebrew or system nvim earlier on PATH would win, so it goes first:
 # every copy already on PATH is dropped and one is put in front (sourcing twice changes nothing).
 path=("$HOME/.local/bin" ${path:#$HOME/.local/bin})

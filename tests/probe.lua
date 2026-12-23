@@ -635,6 +635,19 @@ C["checktime-modified"] = function()
 end
 
 -- look ------------------------------------------------------------------------
+-- ISC-218: an image source that is a URL never reaches a fetch; a local image still resolves to its file.
+C["image-no-remote"] = function()
+	local dir = vim.fn.tempname()
+	vim.fn.mkdir(dir, "p")
+	local png = dir .. "/local.png"
+	vim.fn.writefile({ "x" }, png)
+	vim.cmd.edit(dir .. "/doc.md")
+	local doc = require("snacks.image.doc")
+	local remote = doc.resolve(0, "https://example.com/pixel.png")
+	local here = doc.resolve(0, "local.png")
+	local fetched = remote:find("^%w%w+://") ~= nil
+	return not fetched and here == vim.uv.fs_realpath(png), "url -> " .. remote .. "; local -> " .. tostring(here)
+end
 C["colorscheme"] = function(want) return eq(vim.g.colors_name, want, "colorscheme") end
 local function hl(name) return vim.api.nvim_get_hl(0, { name = name, link = false }) end
 local function hex(n) return n and string.format("#%06x", n) or nil end
@@ -870,7 +883,21 @@ C["notify-error-visible"] = function()
 	end
 	vim.notify("probe-error", vim.log.levels.ERROR)
 	vim.api.nvim_echo = orig
-	return seen, "vim.notify(ERROR) reached nvim_echo"
+	-- With the snacks notifier on, the error is a toast instead of an echo.
+	if not seen and rawget(_G, "Snacks") and Snacks.notifier then
+		for _, n in ipairs(Snacks.notifier.get_history()) do
+			if n.msg == "probe-error" and tostring(n.level):lower():find("error") then seen = true end
+		end
+	end
+	return seen, "vim.notify(ERROR) reached nvim_echo or a notifier toast"
+end
+C["notifier-on"] = function()
+	vim.notify("probe-toast")
+	local hit = false
+	if rawget(_G, "Snacks") and Snacks.notifier then
+		for _, n in ipairs(Snacks.notifier.get_history()) do if n.msg == "probe-toast" then hit = true end end
+	end
+	return hit, "vim.notify reached the snacks notifier: " .. tostring(hit)
 end
 
 -- toggles and agents ------------------------------------------------------------------

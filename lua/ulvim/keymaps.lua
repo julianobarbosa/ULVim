@@ -11,7 +11,7 @@ map("i", "jl", "<Esc>ZZ", { desc = "Escape, save and quit" })
 map("i", "<C-c>", "<Esc>")
 map("n", "<Esc>", "<Cmd>nohlsearch<CR><Esc>", { desc = "Clear search highlight" })
 map("n", "ZR", "<Cmd>restart<CR>", { desc = "Restart Neovim, keeping the session" })
-map({ "n", "i", "x" }, "<C-s>", "<Cmd>write<CR><Esc>", { desc = "Save" })
+-- No Ctrl-s save: auto-save writes every buffer (ISC-41).
 
 -- Wrapped prose moves by screen line unless a count is given.
 map({ "n", "x" }, "j", "v:count == 0 ? 'gj' : 'j'", { expr = true, desc = "Down (screen line)" })
