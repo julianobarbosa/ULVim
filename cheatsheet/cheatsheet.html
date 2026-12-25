@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ULVim — Cheat Sheet</title>
+<style>
+	:root {
+		--bg: #16161e;
+		--panel: #1a1b26;
+		--card: #1f2335;
+		--line: #292e42;
+		--fg: #c0caf5;
+		--dim: #a9b1d6;
+		--faint: #565f89;
+		--purple: #bb9af7;
+		--blue: #7aa2f7;
+		--cyan: #7dcfff;
+		--green: #9ece6a;
+		--yellow: #e0af68;
+		--orange: #ff9e64;
+		--red: #f7768e;
+	}
+	* { box-sizing: border-box; margin: 0; padding: 0; }
+	html { -webkit-text-size-adjust: 100%; }
+	body {
+		background: var(--bg);
+		color: var(--fg);
+		font: 14px/1.5 ui-sans-serif, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+		padding: 28px clamp(16px, 4vw, 48px) 48px;
+	}
+	header { margin: 0 auto 26px; max-width: 1500px; }
+	.wordmark {
+		font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+		font-size: clamp(34px, 5vw, 46px);
+		font-weight: 700;
+		letter-spacing: 1px;
+		line-height: 1.1;
+	}
+	.wordmark .ul { color: var(--purple); }
+	.wordmark .vim { color: var(--fg); }
+	.wordmark .dash { color: var(--faint); }
+	.subtitle { color: var(--dim); font-size: 15px; margin-top: 4px; }
+	.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+	.chip {
+		background: var(--card);
+		border: 1px solid var(--line);
+		border-radius: 999px;
+		color: var(--dim);
+		font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+		font-size: 12px;
+		padding: 4px 12px;
+	}
+	.chip b { color: var(--cyan); font-weight: 600; }
+	main {
+		margin: 0 auto;
+		max-width: 1500px;
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+		gap: 16px;
+		align-items: start;
+	}
+	.card {
+		background: var(--card);
+		border: 1px solid var(--line);
+		border-left: 3px solid var(--accent, var(--purple));
+		border-radius: 10px;
+		padding: 14px 16px 12px;
+		break-inside: avoid;
+	}
+	.card h2 {
+		font-size: 13px;
+		font-weight: 700;
+		letter-spacing: 1.2px;
+		text-transform: uppercase;
+		color: var(--accent, var(--purple));
+		margin-bottom: 10px;
+	}
+	.row {
+		display: flex;
+		align-items: baseline;
+		gap: 10px;
+		padding: 5px 0;
+		border-top: 1px solid rgba(41, 46, 66, .55);
+	}
+	.row:first-of-type { border-top: 0; }
+	.keys {
+		flex: 0 0 148px;
+		display: flex;
+		flex-wrap: wrap;
+		gap: 4px;
+		align-items: baseline;
+	}
+	kbd, .k {
+		font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+		font-size: 12px;
+		font-weight: 600;
+		color: var(--fg);
+		background: #292e42;
+		border: 1px solid #3b4261;
+		border-bottom-width: 2px;
+		border-radius: 5px;
+		padding: 1px 6px;
+		white-space: nowrap;
+	}
+	.keys .alt { color: var(--faint); font-size: 11px; }
+	.keys .gap { color: var(--faint); }
+	.desc { flex: 1; color: var(--dim); font-size: 13px; }
+	.desc b { color: var(--fg); font-weight: 600; }
+	.desc code {
+		font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+		font-size: 12px;
+		color: var(--cyan);
+	}
+	.note { color: var(--faint); font-size: 12px; margin-top: 8px; }
+	/* per-card accents */
+	.c-move    { --accent: var(--blue); }
+	.c-write   { --accent: var(--green); }
+	.c-clip    { --accent: var(--yellow); }
+	.c-ai      { --accent: var(--purple); }
+	.c-find    { --accent: var(--cyan); }
+	.c-toggle  { --accent: var(--orange); }
+	.c-obj     { --accent: var(--red); }
+	.c-space   { --accent: var(--blue); }
+	.c-cmd     { --accent: var(--cyan); }
+	.c-shell   { --accent: var(--green); }
+	.c-start   { --accent: var(--purple); }
+	/* the Space map card */
+	.smap { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; }
+	.smap kbd { justify-self: start; }
+	.smap span { color: var(--dim); font-size: 13px; }
+	footer {
+		margin: 26px auto 0;
+		max-width: 1500px;
+		color: var(--faint);
+		font-size: 12px;
+		text-align: center;
+	}
+	footer code { font-family: ui-monospace, Menlo, monospace; color: var(--dim); }
+	@media print {
+		@page { margin: 10mm; }
+		body { background: #fff; color: #1a1b26; padding: 0; }
+		.card { background: #fff; border-color: #d5d9e8; border-left-color: var(--accent, #bb9af7); }
+		.row { border-top-color: #e7eaf5; }
+		.desc, .subtitle, .smap span { color: #3b4261; }
+		.chip { background: #f3f4fa; color: #3b4261; }
+		kbd, .k { background: #f3f4fa; border-color: #c9cee0; color: #1a1b26; }
+		main { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+	}
+	@media (prefers-color-scheme: light) {
+		body { background: #f3f4fa; }
+	}
+</style>
+</head>
+<body>
+
+<header>
+	<div class="wordmark"><span class="ul">UL</span><span class="vim">Vim</span> <span class="dash">— cheat sheet</span></div>
+	<div class="subtitle">A stripped-down, ultra-fast Vim. Install it once, then just use it.</div>
+	<div class="chips">
+		<span class="chip">leader = <b>Space</b></span>
+		<span class="chip">press <b>Space</b> and wait → every key names itself</span>
+		<span class="chip">Neovim <b>0.12</b></span>
+		<span class="chip"><b>19</b> plugins</span>
+		<span class="chip"><b>62&nbsp;ms</b> start</span>
+	</div>
+</header>
+
+<main>
+
+	<section class="card c-move">
+		<h2>Getting around</h2>
+		<div class="row"><div class="keys"><kbd>jk</kbd></div><div class="desc">leave insert mode — and a terminal</div></div>
+		<div class="row"><div class="keys"><kbd>jl</kbd></div><div class="desc">leave insert, <b>save and quit</b></div></div>
+		<div class="row"><div class="keys"><kbd>Esc</kbd></div><div class="desc">clear the search highlight</div></div>
+		<div class="row"><div class="keys"><kbd>j</kbd> <kbd>k</kbd></div><div class="desc">move by <b>screen line</b> (a count moves by real lines)</div></div>
+		<div class="row"><div class="keys"><kbd>Shift-h</kbd> <kbd>Shift-l</kbd></div><div class="desc">previous / next buffer</div></div>
+		<div class="row"><div class="keys"><kbd>Space</kbd><kbd>b d</kbd></div><div class="desc">close the buffer</div></div>
+		<div class="row"><div class="keys"><kbd>Space</kbd><kbd>h a</kbd></div><div class="desc">alternate file (the one you just left)</div></div>
+		<div class="row"><div class="keys"><kbd>ZR</kbd></div><div class="desc">restart Neovim in place</div></div>
+		<div class="row"><div class="keys"><kbd>⌘z</kbd> <kbd>⌘⇧z</kbd></div><div class="desc">undo / redo — other Cmd chords type nothing</div></div>
+		<div class="row"><div class="keys"><kbd>q</kbd></div><div class="desc">close help, man, quickfix, undo tree, update review</div></div>
+		<div class="row"><div class="keys"><kbd>gO</kbd></div><div class="desc">list a markdown file's headings</div></div>
+		<div class="row"><div class="keys"><kbd>gx</kbd></div><div class="desc">open the filepath or URI under the cursor</div></div>
+	</section>
+
+	<section class="card c-write">
+		<h2>Writing</h2>
+		<div class="row"><div class="keys"><kbd>Space</kbd><kbd>b</kbd></div><div class="desc">bold <code>**</code> — selection at once (visual); <kbd>Enter</kbd> wraps the word</div></div>
+		<div class="row"><div class="keys"><kbd>Space</kbd><kbd>i</kbd></div><div class="desc">italic <code>*</code> — the same two ways</div></div>
+		<div class="row"><div class="keys"><kbd>Space</kbd><kbd>q</kbd></div><div class="desc">quote <code>"</code> — word or selection</div></div>
+		<div class="row"><div class="keys"><kbd>Space</kbd><kbd>s</kbd></div><div class="desc">add a surrounding (normal, visual)</div></div>
+		<div class="row"><div class="keys"><kbd>Space</kbd><kbd>s d</kbd> <kbd>Space</kbd><kbd>s r</kbd></div><div class="desc">delete / replace a surrounding</div></div>
+		<div class="row"><div class="keys"><kbd>Space</kbd><kbd>s d n</kbd> <span class="alt">·</span> <kbd>Space</kbd><kbd>s d l</kbd></div><div class="desc">delete the next / previous surrounding</div></div>
+		<div class="row"><div class="keys"><kbd>Space</kbd><kbd>s r n</kbd> <span class="alt">·</span> <kbd>Space</kbd><kbd>s r l</kbd></div><div class="desc">replace the next / previous surrounding</div></div>
+		<div class="row"><div class="keys"><kbd>Space</kbd><kbd>x</kbd></div><div class="desc">toggle a checkbox (markdown, text)</div></div>
+		<div class="row"><div class="keys"><kbd>--</kbd></div><div class="desc">em dash <code>—</code> (insert)</div></div>
+		<div class="row"><div class="keys"><kbd>,</kbd> <kbd>.</kbd> <kbd>;</kbd> <kbd>!</kbd> <kbd>?</kbd></div><div class="desc">each leaves an <b>undo breakpoint</b> (insert)</div></div>
+		<div class="row"><div class="keys"><kbd>Enter</kbd></div><div class="desc">on a <code>-</code> or <code>1.</code> line, starts the next item</div></div>
+		<div class="row"><div class="keys"><kbd>Space</kbd><kbd>i i</kbd></div><div class="desc">paste the clipboard image as a PNG in <code>./assets</code>, linked</div></div>
+		<div class="note">Pairs close themselves and leave <code>don't</code> alone.</div>
+	</section>
+
+	<section class="card c-clip">
+		<h2>Clipboard</h2>
+		<div class="row"><div class="keys"><kbd>Space</kbd><kbd>y</kbd> <kbd>Space</kbd><kbd>Y</kbd></div><div class="desc">yank / yank the line to the <b>system</b> clipboard</div></div>
+		<div class="row"><div class="keys"><kbd>Space</kbd><kbd>p</kbd> <kbd>Space</kbd><kbd>P</kbd></div><div class="desc">put from the clipboard, after / before</div></div>
+		<div class="row"><div class="keys"><kbd>Space</kbd><kbd>y y</kbd></div><div class="desc">yank the whole buffer</div></div>
+		<div class="row"><div class="keys"><kbd>Space</kbd><kbd>y f</kbd></div><div class="desc">copy <code>path:line</code></div></div>
+		<div class="row"><div class="keys"><kbd>Space</kbd><kbd>d d</kbd></div><div class="desc">delete the buffer's text and start typing</div></div>
+		<div class="note">Nothing else touches the clipboard: <code>+</code> only on purpose.</div>
+	</section>
+
+	<section class="card c-ai">
+		<h2>OpenCode</h2>
+		<div class="row"><div class="keys"><kbd>Space</kbd><kbd>o a</kbd></div><div class="desc">ask about the current buffer or selection</div></div>
+		<div class="row"><div class="keys"><kbd>Space</kbd><kbd>o s</kbd></div><div class="desc">choose an OpenCode action</div></div>
+		<div class="row"><div class="keys"><kbd>go</kbd> <kbd>goo</kbd></div><div class="desc">send a visual range / the current line</div></div>
+		<div class="row"><div class="keys"><kbd>Space</kbd><kbd>o c</kbd></div><div class="desc">in a Git commit buffer: draft a message <b>from the staged diff</b> — copy, review and save it yourself</div></div>
+		<div class="note">The draft goes to a session whose every tool the server confirms denied.</div>
+	</section>
+
+	<section class="card c-find">
+		<h2>Find & files</h2>
+		<div class="row"><div class="keys"><kbd>Ctrl-Space</kbd> <kbd>Space</kbd><kbd>f f</kbd></div><div class="desc">the ranked file finder — files you open rank higher, fading with time</div></div>
+		<div class="row"><div class="keys"><kbd>Space</kbd><kbd>f t</kbd> <kbd>Space</kbd><kbd>f T</kbd></div><div class="desc">file explorer in a float / in the window</div></div>
+		<div class="row"><div class="keys"><kbd>:UlFind</kbd></div><div class="desc">the finder as a command; cancel quits (the shell's <code>fzp</code>)</div></div>
+		<div class="row"><div class="keys"><kbd>l</kbd> <kbd>h</kbd> <kbd>⌫</kbd> <kbd>q</kbd></div><div class="desc">in the explorer: open, go up, close</div></div>
+		<div class="row"><div class="keys"><kbd>Ctrl-v</kbd> <kbd>Ctrl-x</kbd></div><div class="desc">in the explorer: open in a vertical / horizontal split</div></div>
+	</section>
+
+	<section class="card c-toggle">
+		<h2>Toggles — Space u</h2>
+		<div class="row"><div class="keys"><kbd>Space</kbd><kbd>u u</kbd></div><div class="desc">undo tree</div></div>
+		<div class="row"><div class="keys"><kbd>Space</kbd><kbd>u m</kbd></div><div class="desc">rendered markdown on / off</div></div>
+		<div class="row"><div class="keys"><kbd>Space</kbd><kbd>u C</kbd></div><div class="desc">theme picker: storm · twilight · blue · abyss · neon</div></div>
+		<div class="row"><div class="keys"><kbd>Space</kbd><kbd>u z</kbd></div><div class="desc">focus layout</div></div>
+	</section>
+
+	<section class="card c-obj">
+		<h2>Text objects & g</h2>
+		<div class="row"><div class="keys"><kbd>ig</kbd> <kbd>ag</kbd></div><div class="desc">inside / around the <b>whole buffer</b></div></div>
+		<div class="row"><div class="keys"><kbd>iq</kbd> <kbd>aq</kbd></div><div class="desc">inside / around any quote</div></div>
+		<div class="row"><div class="keys"><kbd>in</kbd> <kbd>an</kbd></div><div class="desc">tree-sitter child / parent node</div></div>
+		<div class="row"><div class="keys"><kbd>g[</kbd> <kbd>g]</kbd></div><div class="desc">move to the left / right "around"</div></div>
+		<div class="row"><div class="keys"><kbd>%</kbd></div><div class="desc">jump between matching pairs</div></div>
+		<div class="row"><div class="keys"><kbd>y Ctrl-G</kbd></div><div class="desc">copy the Git object under the cursor</div></div>
+	</section>
+
+	<section class="card c-space">
+		<h2>The Space map</h2>
+		<div class="smap">
+			<kbd>b</kbd><span>+buffer · Enter wraps bold</span>
+			<kbd>f</kbd><span>+find</span>
+			<kbd>s</kbd><span>+surround</span>
+			<kbd>u</kbd><span>+toggle</span>
+			<kbd>y</kbd><span>+yank</span>
+			<kbd>d</kbd><span>+delete</span>
+			<kbd>h</kbd><span>+alternate</span>
+			<kbd>i</kbd><span>+image / italic · Enter wraps italic</span>
+			<kbd>o</kbd><span>+OpenCode</span>
+			<kbd>x</kbd><span>toggle checkbox</span>
+		</div>
+		<div class="note">Hints also follow <kbd>g</kbd> <kbd>z</kbd> <kbd>'</kbd> <kbd>"</kbd> <kbd>Ctrl-w</kbd>.</div>
+	</section>
+
+	<section class="card c-cmd">
+		<h2>Commands</h2>
+		<div class="row"><div class="keys"><kbd>:UlFind</kbd></div><div class="desc">ranked file finder; quits Neovim if cancelled</div></div>
+		<div class="row"><div class="keys"><kbd>:Lazy</kbd></div><div class="desc">review plugin updates — <code>:write</code> applies, <code>:quit</code> discards</div></div>
+		<div class="row"><div class="keys"><kbd>:UlTheme</kbd> <span class="alt">[name]</span></div><div class="desc">pick or set a theme, remembered</div></div>
+		<div class="row"><div class="keys"><kbd>:restart</kbd></div><div class="desc">what <kbd>ZR</kbd> runs</div></div>
+	</section>
+
+	<section class="card c-shell">
+		<h2>In the shell</h2>
+		<div class="row"><div class="keys"><kbd>v</kbd></div><div class="desc"><code>nvim</code></div></div>
+		<div class="row"><div class="keys"><kbd>fzp</kbd> <kbd>Ctrl-Space</kbd></div><div class="desc">the ranked file finder, right from the prompt</div></div>
+		<div class="row"><div class="keys"><kbd>vf</kbd> <kbd>vo</kbd> <kbd>vk</kbd></div><div class="desc">edit the plugin list / options / keymaps</div></div>
+		<div class="row"><div class="keys"><kbd>vconf</kbd></div><div class="desc">open the config folder</div></div>
+		<div class="row"><div class="keys"><kbd>vc</kbd> <kbd>vd</kbd> <kbd>vp</kbd></div><div class="desc">cd into <code>lua/ulvim</code> / <code>lua</code> / <code>lua/ulvim/plugins</code></div></div>
+		<div class="row"><div class="keys"><kbd>nlp</kbd></div><div class="desc">cd into the installed-plugins folder</div></div>
+	</section>
+
+	<section class="card c-start">
+		<h2>Start screen</h2>
+		<div class="row"><div class="keys"><kbd>f</kbd> <kbd>n</kbd> <kbd>q</kbd></div><div class="desc">find a file / new file / quit</div></div>
+		<div class="row"><div class="keys"><kbd>1</kbd>–<kbd>6</kbd></div><div class="desc">open one of the six recent files</div></div>
+	</section>
+
+</main>
+
+<footer>
+	Every behavior above is checked by <code>CHECKS.md</code> · prose wraps like a page · files reopen where you left them · auto-save keeps other programs' edits · <code>ULVim</code>
+</footer>
+
+</body>
+</html>
