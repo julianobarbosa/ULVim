@@ -20,10 +20,10 @@
 		<text x="225" y="366" font-size="42" font-weight="700" fill="#7dcfff">62 ms</text>
 		<text x="225" y="392" font-size="14" fill="#a9b1d6">median startup</text>
 		<rect x="400" y="300" width="310" height="110" rx="12" fill="#1f2335" stroke="#292e42"/>
-		<text x="555" y="366" font-size="42" font-weight="700" fill="#9ece6a">19</text>
+		<text x="555" y="366" font-size="42" font-weight="700" fill="#9ece6a">21</text>
 		<text x="555" y="392" font-size="14" fill="#a9b1d6">pinned plugins</text>
 		<rect x="730" y="300" width="310" height="110" rx="12" fill="#1f2335" stroke="#292e42"/>
-		<text x="885" y="366" font-size="42" font-weight="700" fill="#e0af68">~1,100</text>
+		<text x="885" y="366" font-size="42" font-weight="700" fill="#e0af68">~1,300</text>
 		<text x="885" y="392" font-size="14" fill="#a9b1d6">lines of Lua</text>
 		<rect x="1060" y="300" width="310" height="110" rx="12" fill="#1f2335" stroke="#292e42"/>
 		<text x="1215" y="366" font-size="42" font-weight="700" fill="#ff9e64">0.12</text>

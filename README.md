@@ -8,7 +8,7 @@
 <h3 align="center">A stripped-down, ultra-fast Vim.<br>Install it once, then just use it.</h3>
 
 <p align="center">
-  <b>62&nbsp;ms</b>&nbsp;median&nbsp;startup &nbsp;·&nbsp; <b>19</b>&nbsp;pinned&nbsp;plugins &nbsp;·&nbsp; <b>~1,100</b>&nbsp;lines&nbsp;of&nbsp;Lua &nbsp;·&nbsp; <b>Neovim&nbsp;0.12</b> &nbsp;·&nbsp; <b>MIT</b>
+  <b>62&nbsp;ms</b>&nbsp;median&nbsp;startup &nbsp;·&nbsp; <b>21</b>&nbsp;pinned&nbsp;plugins &nbsp;·&nbsp; <b>~1,300</b>&nbsp;lines&nbsp;of&nbsp;Lua &nbsp;·&nbsp; <b>Neovim&nbsp;0.12</b> &nbsp;·&nbsp; <b>MIT</b>
 </p>
 
 <p align="center">
@@ -24,7 +24,7 @@
 
 ULVim is a stripped-down, super basic, ultra-fast version of Vim. It is not designed to be constantly modified: it is a dependable workhorse you install once and then just use.
 
-- **Stripped down:** plain Neovim 0.12 and nineteen plugins. No language servers, no completion popup.
+- **Stripped down:** plain Neovim 0.12 and twenty-one plugins. No language servers, no completion popup.
 - **Ultra fast:** a 62 ms median start, [measured](#proof).
 - **Dependable:** Neovim and every plugin pinned, and every behavior checked by [CHECKS.md](CHECKS.md).
 
@@ -107,6 +107,10 @@ You can also hand the install to a coding agent: [INSTALL.md](INSTALL.md) is wri
 - **The parsers.** Tree-sitter parsers for 24 languages. While any of them is missing, each start downloads and builds the missing ones in the background.
 
 <sub>Every screenshot here is Neovim's own drawing of ULVim. <code>bun tests/capture.ts</code> starts it in a throwaway home with sample notes, attaches as a UI, feeds the keys, and renders the grid Neovim sends in the colors it sends.</sub>
+
+### Cheat sheet
+
+- **Every shortcut on one page.** [cheatsheet/cheatsheet.html](cheatsheet/cheatsheet.html) lists the keys, and [cheatsheet/infographic.svg](cheatsheet/infographic.svg) shows the whole editor at a glance.
 
 ## Keys
 
@@ -191,6 +195,118 @@ On WSL, the clipboard keys use Windows clipboard interop, including from inside 
 
 It also sets `EDITOR`, `VISUAL` and `MANPAGER` to Neovim.
 
+### Shortcut table (boxed)
+
+Every shortcut configured in this repo, one boxed table. The Markdown tables above stay the readable source.
+
+```text
+┌─────────────────────────────────────────┬────────────────────────────────────┬─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+│ Where                                   │ Shortcut                           │ What it does                                                                                                            │
+├─────────────────────────────────────────┼────────────────────────────────────┼─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
+│ Moving and saving                       │ `jk`                               │ leave insert mode (insert, terminal)                                                                                    │
+├─────────────────────────────────────────┼────────────────────────────────────┼─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
+│ Moving and saving                       │ `jl`                               │ leave insert mode, save and quit (insert)                                                                               │
+├─────────────────────────────────────────┼────────────────────────────────────┼─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
+│ Moving and saving                       │ `Esc`                              │ clear the search highlight                                                                                              │
+├─────────────────────────────────────────┼────────────────────────────────────┼─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
+│ Moving and saving                       │ `ZR`                               │ restart Neovim in place (`:restart`)                                                                                    │
+├─────────────────────────────────────────┼────────────────────────────────────┼─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
+│ Moving and saving                       │ `Shift-h` / `Shift-l`              │ previous / next buffer                                                                                                  │
+├─────────────────────────────────────────┼────────────────────────────────────┼─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
+│ Moving and saving                       │ `Space b d`                        │ close the buffer                                                                                                        │
+├─────────────────────────────────────────┼────────────────────────────────────┼─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
+│ Moving and saving                       │ `Space h a`                        │ alternate file                                                                                                          │
+├─────────────────────────────────────────┼────────────────────────────────────┼─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
+│ Moving and saving                       │ `Cmd-z` / `Cmd-Shift-z`            │ undo / redo (normal, visual, insert), in terminals that pass Cmd keys; other Cmd chords type nothing                    │
+├─────────────────────────────────────────┼────────────────────────────────────┼─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
+│ Moving and saving                       │ `q`                                │ close the window in help, man, quickfix and similar windows                                                             │
+├─────────────────────────────────────────┼────────────────────────────────────┼─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
+│ Writing                                 │ `Space b`                          │ wrap in `**`: the selection at once (visual); the word on `Enter`, since `Space b` also opens the buffer group (normal) │
+├─────────────────────────────────────────┼────────────────────────────────────┼─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
+│ Writing                                 │ `Space i`                          │ wrap in `*`: the selection at once (visual); the word on `Enter`, since `Space i` also opens the image group (normal)   │
+├─────────────────────────────────────────┼────────────────────────────────────┼─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
+│ Writing                                 │ `Space q`                          │ wrap the word or selection in `"` (normal, visual)                                                                      │
+├─────────────────────────────────────────┼────────────────────────────────────┼─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
+│ Writing                                 │ `Space s`                          │ add a surrounding (normal, visual)                                                                                      │
+├─────────────────────────────────────────┼────────────────────────────────────┼─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
+│ Writing                                 │ `Space s d` / `Space s r`          │ delete / replace a surrounding                                                                                          │
+├─────────────────────────────────────────┼────────────────────────────────────┼─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
+│ Writing                                 │ `Space x`                          │ toggle a checkbox, in markdown and text                                                                                 │
+├─────────────────────────────────────────┼────────────────────────────────────┼─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
+│ Writing                                 │ `--`                               │ em dash (insert)                                                                                                        │
+├─────────────────────────────────────────┼────────────────────────────────────┼─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
+│ Writing                                 │ `Space i i`                        │ paste the clipboard image as a PNG into ./assets, linked                                                                │
+├─────────────────────────────────────────┼────────────────────────────────────┼─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
+│ Clipboard                               │ `Space y` / `Space Y`              │ yank the system clipboard / yank the line                                                                               │
+├─────────────────────────────────────────┼────────────────────────────────────┼─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
+│ Clipboard                               │ `Space p` / `Space P`              │ put the system clipboard / put before (normal, visual)                                                                  │
+├─────────────────────────────────────────┼────────────────────────────────────┼─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
+│ Clipboard                               │ `Space y y`                        │ yank the whole buffer to the clipboard                                                                                  │
+├─────────────────────────────────────────┼────────────────────────────────────┼─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
+│ Clipboard                               │ `Space y f`                        │ copy path:line to the clipboard                                                                                         │
+├─────────────────────────────────────────┼────────────────────────────────────┼─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
+│ Clipboard                               │ `Space d d`                        │ delete the buffer's text and start typing                                                                               │
+├─────────────────────────────────────────┼────────────────────────────────────┼─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
+│ OpenCode                                │ `Space o a`                        │ ask OpenCode about the current buffer or selection                                                                      │
+├─────────────────────────────────────────┼────────────────────────────────────┼─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
+│ OpenCode                                │ `Space o s`                        │ choose an OpenCode action                                                                                               │
+├─────────────────────────────────────────┼────────────────────────────────────┼─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
+│ OpenCode                                │ `go` / `goo`                       │ send a visual range / current line to OpenCode                                                                          │
+├─────────────────────────────────────────┼────────────────────────────────────┼─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
+│ OpenCode                                │ `Space o c` in a Git commit buffer │ ask OpenCode to draft from staged changes; copy it into the buffer, then review and save                                │
+├─────────────────────────────────────────┼────────────────────────────────────┼─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
+│ Finding and toggles                     │ `Ctrl-Space` / `Space f f`         │ ranked file finder                                                                                                      │
+├─────────────────────────────────────────┼────────────────────────────────────┼─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
+│ Finding and toggles                     │ `Space f t` / `Space f T`          │ file explorer in a float / in the window                                                                                │
+├─────────────────────────────────────────┼────────────────────────────────────┼─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
+│ Finding and toggles                     │ `Space u u`                        │ undo tree                                                                                                               │
+├─────────────────────────────────────────┼────────────────────────────────────┼─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
+│ Finding and toggles                     │ `Space u m`                        │ rendered markdown on or off                                                                                             │
+├─────────────────────────────────────────┼────────────────────────────────────┼─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
+│ Finding and toggles                     │ `Space u C`                        │ theme picker: storm, twilight, blue, abyss, neon; previews as you move, Esc keeps the old one                           │
+├─────────────────────────────────────────┼────────────────────────────────────┼─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
+│ Finding and toggles                     │ `Space u z`                        │ focus layout                                                                                                            │
+├─────────────────────────────────────────┼────────────────────────────────────┼─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
+│ File explorer                           │ `l`                                │ open                                                                                                                    │
+├─────────────────────────────────────────┼────────────────────────────────────┼─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
+│ File explorer                           │ `h` / Backspace                    │ go up (parent)                                                                                                          │
+├─────────────────────────────────────────┼────────────────────────────────────┼─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
+│ File explorer                           │ `q`                                │ close                                                                                                                   │
+├─────────────────────────────────────────┼────────────────────────────────────┼─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
+│ File explorer                           │ `Ctrl-v`                           │ open in a vsplit                                                                                                        │
+├─────────────────────────────────────────┼────────────────────────────────────┼─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
+│ File explorer                           │ `Ctrl-x`                           │ open in a split                                                                                                         │
+├─────────────────────────────────────────┼────────────────────────────────────┼─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
+│ Command line (:e /Users/bar, :cd …, …)  │ Tab                                │ completes to the first match; with this config's wildmode="" there is no menu and no cycling                            │
+├─────────────────────────────────────────┼────────────────────────────────────┼─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
+│ Insert mode in a buffer (typing a path) │ Ctrl-X then Ctrl-F                 │ completes the path under the cursor to the first match                                                                  │
+├─────────────────────────────────────────┼────────────────────────────────────┼─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
+│ Shell                                   │ `v`                                │ nvim                                                                                                                    │
+├─────────────────────────────────────────┼────────────────────────────────────┼─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
+│ Shell                                   │ `vconf`                            │ open the config folder, in oil                                                                                          │
+├─────────────────────────────────────────┼────────────────────────────────────┼─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
+│ Shell                                   │ `vf`                               │ open the plugin list                                                                                                    │
+├─────────────────────────────────────────┼────────────────────────────────────┼─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
+│ Shell                                   │ `vo`                               │ open options                                                                                                            │
+├─────────────────────────────────────────┼────────────────────────────────────┼─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
+│ Shell                                   │ `vs`                               │ open options (second name)                                                                                              │
+├─────────────────────────────────────────┼────────────────────────────────────┼─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
+│ Shell                                   │ `vk`                               │ open keymaps                                                                                                            │
+├─────────────────────────────────────────┼────────────────────────────────────┼─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
+│ Shell                                   │ `vc`                               │ cd into lua/ulvim/                                                                                                      │
+├─────────────────────────────────────────┼────────────────────────────────────┼─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
+│ Shell                                   │ `vd`                               │ cd into lua/                                                                                                            │
+├─────────────────────────────────────────┼────────────────────────────────────┼─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
+│ Shell                                   │ `vp`                               │ cd into lua/ulvim/plugins/                                                                                              │
+├─────────────────────────────────────────┼────────────────────────────────────┼─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
+│ Shell                                   │ `nlp`                              │ cd into the folder that holds the installed plugins                                                                     │
+├─────────────────────────────────────────┼────────────────────────────────────┼─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
+│ Shell                                   │ `fzp`                              │ the ranked file finder (Neovim's Ctrl-Space); cancelling quits Neovim                                                   │
+├─────────────────────────────────────────┼────────────────────────────────────┼─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
+│ Shell                                   │ Ctrl-Space at the prompt           │ the ranked file finder                                                                                                  │
+└─────────────────────────────────────────┴────────────────────────────────────┴─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+```
+
 ## Proof
 
 [CHECKS.md](CHECKS.md) lists every check: what it looks at, what counts as a pass, and the command that measures it. Most run a real headless start of ULVim through `tests/probe.lua`, so they see what your editor sees.
@@ -216,7 +332,7 @@ Plugins, tree-sitter parsers and the pinned Neovim come from GitHub. An image UR
 <summary><b>Every request, in detail</b></summary>
 <br>
 
-- **Plugins.** `vim.pack` clones the nineteen plugins from GitHub on first start and fetches from GitHub when you review updates. The lockfile pins what it installs.
+- **Plugins.** `vim.pack` clones the twenty-one plugins from GitHub on first start and fetches from GitHub when you review updates. The lockfile pins what it installs.
 - **Tree-sitter parsers.** On any start while one of the 24 parsers is missing (the first start, or after a failed build), nvim-treesitter downloads that parser's source as a tarball from its GitHub repository with `curl` and builds it locally. These sources are not checksum-verified.
 - **The tree-sitter CLI.** ULVim never downloads it. You install it (Homebrew on a Mac, the release binary on Linux) and the installer only checks its version. ULVim does not pin or verify the Linux binary: check its `sha256sum` against the digest on its release page.
 - **Neovim.** `bun scripts/install.ts` and `bun scripts/nvim-install.ts` download the pinned release tarball from Neovim's GitHub releases and check its sha256. `--check` and `--latest` also ask the GitHub API for the latest release.
@@ -261,6 +377,9 @@ ULVim is a thin layer over other people's work. Thank you to [Neovim](https://gi
 | [oil.nvim](https://github.com/stevearc/oil.nvim) by [stevearc](https://github.com/stevearc) | file explorer |
 | [img-clip.nvim](https://github.com/HakonHarnes/img-clip.nvim) by [HakonHarnes](https://github.com/HakonHarnes) | image paste |
 | [nvim-treesitter](https://github.com/nvim-treesitter/nvim-treesitter) by [nvim-treesitter](https://github.com/nvim-treesitter) | parsers and queries |
+| **Git and assistants** | |
+| [vim-fugitive](https://github.com/tpope/vim-fugitive) by [tpope](https://github.com/tpope) | git workflow |
+| [opencode.nvim](https://github.com/nickjvandyke/opencode.nvim) by [nickjvandyke](https://github.com/nickjvandyke) | OpenCode default assistant |
 
 ## License
 

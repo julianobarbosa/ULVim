@@ -2,7 +2,7 @@
 
 # ULVim
 
-ULVim is a Neovim distribution: `init.lua` plus `lua/`, running the upstream Neovim release pinned in `neovim.json`. Tests are TypeScript, run with bun. Install, verification and rollback live in `INSTALL.md`; `README.md` is the human overview.
+ULVim is a Neovim distribution: `init.lua` plus `lua/`, running the upstream Neovim release pinned in `neovim.json`. Tests run with bun: `bun tests/run.ts` drives the TypeScript checks and the headless Lua probes. Install, verification and rollback live in `INSTALL.md`; `README.md` is the human overview.
 
 ## Policy
 
